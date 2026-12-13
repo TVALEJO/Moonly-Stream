@@ -47,13 +47,14 @@ export interface AccountSummaryView {
   addedAt: string;
   needsLogin: boolean;
   farming: boolean;
+  avatarUrl?: string;
   auth?: string;
   watching?: string;
   extraChannels: string[];
 }
 
 export interface AccountsListingView {
-  principal: Record<Platform, { login?: string }>;
+  principal: Record<Platform, { login?: string; avatarUrl?: string }>;
   accounts: AccountSummaryView[];
 }
 
@@ -161,7 +162,19 @@ function PlatformSwitch({
   );
 }
 
-function Avatar({ name, platform }: { name: string; platform: Platform }) {
+function Avatar({ name, platform, url }: { name: string; platform: Platform; url?: string }) {
+  const [broken, setBroken] = useState(false);
+  if (url && !broken)
+    return (
+      <img
+        src={url}
+        alt=""
+        aria-hidden
+        referrerPolicy="no-referrer"
+        onError={() => setBroken(true)}
+        className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-black/5 dark:ring-white/10"
+      />
+    );
   return (
     <span
       aria-hidden
@@ -179,11 +192,13 @@ function Avatar({ name, platform }: { name: string; platform: Platform }) {
 function PrincipalCard({
   platform,
   login,
+  avatarUrl,
   active,
   onOpen,
 }: {
   platform: Platform;
   login?: string;
+  avatarUrl?: string;
   active: boolean;
   onOpen(): void;
 }) {
@@ -197,7 +212,7 @@ function PrincipalCard({
           : "border-zinc-200 dark:border-white/[0.07]",
       )}
     >
-      <Avatar name={login ?? "?"} platform={platform} />
+      <Avatar name={login ?? "?"} platform={platform} url={avatarUrl} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <span className="truncate text-[12.5px] font-semibold text-zinc-900 dark:text-zinc-50">
@@ -254,7 +269,7 @@ function AccountCard({
       )}
     >
       <div className="flex items-center gap-3">
-        <Avatar name={account.displayName} platform={account.platform} />
+        <Avatar name={account.displayName} platform={account.platform} url={account.avatarUrl} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[12.5px] font-semibold text-zinc-900 dark:text-zinc-50">
             @{account.displayName}
@@ -323,11 +338,12 @@ function AccountCard({
         ) : (
           <button
             type="button"
+            data-account-remove
             aria-label={`Quitar @${account.displayName}`}
             onClick={() => setConfirming(true)}
-            className="grid h-7 w-7 place-items-center rounded-lg text-zinc-400 outline-none hover:bg-rose-50 hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-pink-400/60 dark:hover:bg-rose-500/10"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold text-rose-600 outline-none hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-rose-400/60 dark:text-rose-400 dark:hover:bg-rose-500/10"
           >
-            <Trash2 size={13} />
+            <Trash2 size={13} /> Quitar
           </button>
         )}
       </div>
@@ -614,6 +630,7 @@ export function AccountsView({
           <PrincipalCard
             platform={platform}
             login={listing.principal[platform]?.login}
+            avatarUrl={listing.principal[platform]?.avatarUrl}
             active={!api.scope}
             onOpen={() => api.openScope(null)}
           />

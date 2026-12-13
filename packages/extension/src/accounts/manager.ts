@@ -28,6 +28,7 @@ import {
   parseAccountAlarm,
 } from "./runtime";
 import type { SecretVault } from "./vault";
+import { createAvatarCache } from "./avatars";
 
 // Moonly Stream · gestor de cuentas secundarias (vive en el service worker).
 //
@@ -57,13 +58,15 @@ export interface AccountSummary {
   // Sin token legible (bóveda perdida): hay que volver a iniciar sesión.
   needsLogin: boolean;
   farming: boolean;
+  // Foto de perfil pública (Kick/Twitch), si se pudo leer.
+  avatarUrl?: string;
   auth?: string;
   watching?: string;
   extraChannels: string[];
 }
 
 export interface AccountsListing {
-  principal: Record<Platform, { login?: string }>;
+  principal: Record<Platform, { login?: string; avatarUrl?: string }>;
   accounts: AccountSummary[];
 }
 
@@ -108,6 +111,7 @@ interface PendingLogin {
 const SLOW_DOWN_STEP_MS = 5_000;
 
 export function createAccountsManager(deps: AccountsManagerDeps) {
+  const avatars = createAvatarCache(deps.storage, deps.fetch);
   const setTimer = deps.setTimer ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
   const clearTimer =
     deps.clearTimer ?? ((h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>));
@@ -184,6 +188,7 @@ export function createAccountsManager(deps: AccountsManagerDeps) {
 
   async function summary(entry: Running): Promise<AccountSummary> {
     const { record, controller } = entry;
+    const avatarUrl = await avatars.avatar(record.platform, record.login).catch(() => undefined);
     const base: AccountSummary = {
       id: record.id,
       platform: record.platform,
@@ -193,6 +198,7 @@ export function createAccountsManager(deps: AccountsManagerDeps) {
       needsLogin: !controller,
       farming: false,
       extraChannels: [],
+      ...(avatarUrl ? { avatarUrl } : {}),
     };
     if (!controller) return base;
     try {
@@ -225,10 +231,16 @@ export function createAccountsManager(deps: AccountsManagerDeps) {
       deps.principalLogin("twitch").catch(() => undefined),
       deps.principalLogin("kick").catch(() => undefined),
     ]);
+    const [twitchAvatar, kickAvatar] = await Promise.all([
+      avatars.avatar("twitch", twitch).catch(() => undefined),
+      avatars.avatar("kick", kick).catch(() => undefined),
+    ]);
+    const principal = (login: string | undefined, avatarUrl: string | undefined) =>
+      login ? { login, ...(avatarUrl ? { avatarUrl } : {}) } : {};
     return {
       principal: {
-        twitch: twitch ? { login: twitch } : {},
-        kick: kick ? { login: kick } : {},
+        twitch: principal(twitch, twitchAvatar),
+        kick: principal(kick, kickAvatar),
       },
       accounts: await Promise.all([...running.values()].map(summary)),
     };
