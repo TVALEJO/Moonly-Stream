@@ -34,7 +34,13 @@ type ChromeArea = {
     removeListener(fn: unknown): void;
   };
 };
-const chromeApi = (): Chrome | undefined => (globalThis as { chrome?: Chrome }).chrome;
+// Firefox no tiene documentos offscreen, que el bot usa para escuchar el directo
+// en segundo plano: ahí el bot no corre y sus pantallas no deben intentar usarlo.
+const isFirefox = (): boolean =>
+  typeof (globalThis as { browser?: { runtime?: { getBrowserInfo?: unknown } } }).browser?.runtime
+    ?.getBrowserInfo === "function";
+const chromeApi = (): Chrome | undefined =>
+  isFirefox() ? undefined : (globalThis as { chrome?: Chrome }).chrome;
 
 const P = "kac.";
 const MIN_GAP_S = 180;
@@ -282,7 +288,12 @@ function Button({
 }
 
 function Unavailable() {
-  return <EmptyPanel>El Chat IA funciona en la extensión de Chrome.</EmptyPanel>;
+  return (
+    <EmptyPanel>
+      El Chat IA solo funciona en Chrome por ahora: Firefox no tiene la función que usa para
+      escuchar el directo en segundo plano. El farmeo de Twitch y Kick sí funciona aquí.
+    </EmptyPanel>
+  );
 }
 
 // ---------- Bienvenida: key de Groq ----------
@@ -1093,7 +1104,13 @@ export function ChatSettingsView({ kickChannels }: { kickChannels?: KickChannels
   const bot = useChatBot();
   const { cfg } = bot;
   const [tab, setTab] = useState<"bot" | "ai" | "behavior">("bot");
-  if (!bot.available) return <Unavailable />;
+  if (!bot.available)
+    return (
+      <div className="space-y-3">
+        <Unavailable />
+        {kickChannels ? <KickChannelsSection control={kickChannels} /> : null}
+      </div>
+    );
   if (!bot.ready) return null;
   const num = (k: keyof ChatConfig, floor: number) => (v: string) => {
     const n = Math.max(floor, Number(v) || floor);
