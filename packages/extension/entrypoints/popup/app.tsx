@@ -73,8 +73,12 @@ export function createExtensionPopupAdapter(): PopupAdapter {
         | UpdateStatus
         | undefined;
       const current = browser.runtime.getManifest().version;
-      if (!status || !isNewer(status.latest, current)) return undefined;
+      // Un aviso viejo (ya se instaló una versión más nueva) no se muestra.
+      if (!status || isNewer(current, status.latest)) return undefined;
       return { latest: status.latest, current, problem: status.problem };
+    },
+    checkUpdate: async () => {
+      await browser.runtime.sendMessage({ type: "moonly:checkUpdate" });
     },
     dismissPendingChangelogVersion,
     changelogUrl,

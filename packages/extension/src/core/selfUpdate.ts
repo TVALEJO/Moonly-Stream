@@ -107,9 +107,54 @@ async function recordProblem(status: UpdateStatus | undefined): Promise<void> {
     .catch(() => undefined);
 }
 
+/**
+ * ¿Está lista la actualización automática aunque no haya versión nueva? Pregunta
+ * al ayudante (sin pedirle nada) y compara la versión de su carpeta con la que
+ * corre Chrome: si no coinciden, Chrome carga la extensión desde otra carpeta.
+ */
+export function diagnoseSetup(input: {
+  current: string;
+  helperError?: string;
+  reply?: { version?: string };
+}): UpdateProblem | undefined {
+  if (input.helperError !== undefined)
+    return /not found|forbidden|not allowed|access/i.test(input.helperError)
+      ? "no-helper"
+      : "helper-failed";
+  const folder = input.reply?.version;
+  if (folder && folder !== input.current) return "wrong-folder";
+  return undefined;
+}
+
+async function askHelper(
+  cmd: "update" | "ping",
+): Promise<{ reply?: { ok?: boolean; version?: string }; helperError?: string }> {
+  try {
+    return {
+      reply: (await browser.runtime.sendNativeMessage(HOST, { cmd })) as {
+        ok?: boolean;
+        version?: string;
+      },
+    };
+  } catch (error) {
+    return { helperError: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 export async function checkForUpdate(): Promise<void> {
   try {
     if (!(await isUnpacked())) return;
+    const current = browser.runtime.getManifest().version;
+    // Primero, si el ayudante está y apunta a esta carpeta (no depende de GitHub).
+    const setup = diagnoseSetup({ current, ...(await askHelper("ping")) });
+    if (setup && setup !== "wrong-folder") {
+      await recordProblem({
+        latest: current,
+        current,
+        problem: setup,
+        at: new Date().toISOString(),
+      });
+    }
     const r = await fetch(LATEST, {
       cache: "no-store",
       headers: { Accept: "application/vnd.github+json" },
@@ -119,18 +164,16 @@ export async function checkForUpdate(): Promise<void> {
       /^v/,
       "",
     );
-    const current = browser.runtime.getManifest().version;
     if (!latest || !isNewer(latest, current)) {
-      await recordProblem(undefined);
+      // Al día: solo queda el aviso si la instalación no se puede actualizar sola.
+      await recordProblem(
+        setup
+          ? { latest: current, current, problem: setup, at: new Date().toISOString() }
+          : undefined,
+      );
       return;
     }
-    let reply: { ok?: boolean; version?: string } | undefined;
-    let helperError: string | undefined;
-    try {
-      reply = (await browser.runtime.sendNativeMessage(HOST, { cmd: "update" })) as typeof reply;
-    } catch (error) {
-      helperError = error instanceof Error ? error.message : String(error);
-    }
+    const { reply, helperError } = await askHelper("update");
     const filesChanged = reply?.ok ? await reloadIfFilesChanged() : false;
     const problem = diagnoseUpdate({ latest, current, helperError, reply, filesChanged });
     await recordProblem(

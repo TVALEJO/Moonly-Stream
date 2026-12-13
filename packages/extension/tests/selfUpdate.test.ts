@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diagnoseUpdate, isNewer } from "../src/core/selfUpdate";
+import { diagnoseSetup, diagnoseUpdate, isNewer } from "../src/core/selfUpdate";
 
 describe("isNewer", () => {
   it("compares semver tags with or without v", () => {
@@ -34,5 +34,18 @@ describe("diagnoseUpdate", () => {
     expect(
       diagnoseUpdate({ ...base, reply: { ok: true, version: "2.4.1" }, filesChanged: true }),
     ).toBeUndefined();
+  });
+});
+
+describe("diagnoseSetup (sin versión nueva)", () => {
+  it("detects a missing helper or a different folder even when up to date", () => {
+    expect(
+      diagnoseSetup({
+        current: "2.5.0",
+        helperError: "Specified native messaging host not found.",
+      }),
+    ).toBe("no-helper");
+    expect(diagnoseSetup({ current: "2.5.0", reply: { version: "2.4.1" } })).toBe("wrong-folder");
+    expect(diagnoseSetup({ current: "2.5.0", reply: { version: "2.5.0" } })).toBeUndefined();
   });
 });

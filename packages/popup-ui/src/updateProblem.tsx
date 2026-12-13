@@ -62,13 +62,17 @@ export function UpdateProblemNotice({
   status,
   desktop,
   copy,
+  onRecheck,
 }: {
   status: UpdateProblemView;
   desktop: "mac" | "windows";
   copy(text: string): Promise<boolean>;
+  onRecheck?(): Promise<void>;
 }): React.ReactElement {
   const os = INSTALL[desktop];
   const install = status.problem !== "wrong-folder";
+  const pending = status.latest !== status.current;
+  const [checking, setChecking] = useState(false);
   return (
     <div
       data-update-problem={status.problem}
@@ -77,7 +81,9 @@ export function UpdateProblemNotice({
     >
       <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-amber-800 dark:text-amber-300">
         <TriangleAlert size={14} />
-        La versión {status.latest} no se pudo instalar sola (tienes la {status.current})
+        {pending
+          ? `La versión ${status.latest} no se pudo instalar sola (tienes la ${status.current})`
+          : "La actualización automática no está activa"}
       </p>
       <p className="mt-1">
         {status.problem === "no-helper"
@@ -104,6 +110,20 @@ export function UpdateProblemNotice({
           vuelven solos desde tu cuenta de Google.
         </li>
       </ol>
+      {onRecheck ? (
+        <button
+          type="button"
+          data-update-recheck
+          disabled={checking}
+          onClick={() => {
+            setChecking(true);
+            void onRecheck().finally(() => setChecking(false));
+          }}
+          className="mt-2 rounded-md bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white outline-none hover:bg-amber-700 focus-visible:ring-2 focus-visible:ring-amber-400/60 disabled:opacity-60"
+        >
+          {checking ? "Comprobando…" : "Ya lo hice: comprobar"}
+        </button>
+      ) : null}
     </div>
   );
 }
