@@ -72,7 +72,8 @@ En *Multicuentas → Proxy residencial* (solo Chrome) pones el proveedor (Bright
 - Escucha el audio del live de Kick, lee el chat y comenta como mínimo cada 3 minutos, en español latino neutro.
 - Un revisor de IA descarta mensajes raros, repetidos o fuera de contexto; ignora música, bots, mods y comandos.
 - **Bitácora:** guarda lo que se dice y arma la historia de cada streamer. Todo queda en tu PC.
-- Usa **Groq** (gratis): cada persona pone su propia key en *Chat IA → Ajustes del bot*.
+- Usa **Groq** (gratis) o cualquier otra key de IA (OpenAI, Gemini, Anthropic, OpenRouter, Cerebras, xAI, DeepSeek): cada persona pone la suya en *Chat IA → Ajustes del bot*. Para escuchar el directo hace falta una key de Groq, OpenAI o Gemini.
+- Solo en Chrome: Firefox no tiene la función que usa para escuchar el directo en segundo plano.
 
 Úsalo con responsabilidad: comentar de forma automática puede ir contra las reglas de algunos canales o de Kick.
 
