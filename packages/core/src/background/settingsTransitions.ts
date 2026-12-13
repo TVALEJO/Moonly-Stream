@@ -1,7 +1,11 @@
 import type { CoreRuntimeMessage, RuntimeSnapshot } from "@moonly-farm/shared/messages";
 import type { EngineSettings, Platform } from "@moonly-farm/shared/models";
 import type { SettingsPatch } from "@moonly-farm/shared/settings";
-import { IDLE_WATCHLIST_LIMIT, isFarmingActive } from "@moonly-farm/shared/settings";
+import {
+  IDLE_WATCHLIST_LIMIT,
+  isFarmingActive,
+  normalizeChannelName,
+} from "@moonly-farm/shared/settings";
 import { PLATFORM_NAMES } from "./constants";
 import { settingsTickTrigger } from "./helpers";
 import { type ControllerSlices, lateBound } from "./context";
@@ -290,7 +294,7 @@ export function createSettingsTransitions<S extends EngineSettings>(
   async function updateIdleWatchlist(
     message: Extract<CoreRuntimeMessage, { type: "updateIdleWatchlist" }>,
   ): Promise<RuntimeSnapshot<S>> {
-    const channel = message.channel.trim().replace(/^@/, "").toLowerCase();
+    const channel = normalizeChannelName(message.channel, message.platform);
     const commit = channel
       ? await commitSettings((current) => {
           const listed = current.platform[message.platform].watchlistChannels;
