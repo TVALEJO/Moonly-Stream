@@ -649,7 +649,7 @@ Fecha — una línea con lo más importante de cada stream.`;
         return;
       }
       if (!cfg.groqKey) {
-        await status("Falta tu API key de Groq (gratis)");
+        await status("Falta una API key (la de Groq es gratis)");
         return;
       }
       if (!cfg.channels.length) {

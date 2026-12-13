@@ -304,7 +304,7 @@ function KeyOnboarding({ bot }: { bot: ChatBot }) {
   async function submit() {
     const k = splitKeys(key).join(", ");
     if (!k) {
-      setMsg({ ok: false, text: "La key debe empezar con gsk_" });
+      setMsg({ ok: false, text: "Pega una API key (Groq es gratis)." });
       return;
     }
     setBusy(true);
@@ -329,14 +329,15 @@ function KeyOnboarding({ bot }: { bot: ChatBot }) {
             Activa el Chat IA
           </div>
           <div className="text-[11.5px] text-zinc-500 dark:text-zinc-400">
-            Escucha el live y comenta solo. Usa Groq, una IA gratuita.
+            Escucha el live y comenta solo. Recomendado: Groq, una IA gratuita. También sirven keys
+            de OpenAI, Gemini, Anthropic, OpenRouter, Cerebras, xAI o DeepSeek.
           </div>
         </div>
       </div>
       <ol className="mt-3 space-y-1.5 text-[12px] text-zinc-600 dark:text-zinc-300">
         {[
           "Crea tu cuenta gratis en Groq (con Google sirve).",
-          "Pulsa «Create API Key» y cópiala (empieza con gsk_).",
+          "Pulsa «Create API Key» y cópiala (empieza con gsk_). Si ya tienes otra key de IA, también sirve.",
           "Pégala aquí abajo.",
         ].map((s, i) => (
           <li key={s} className="flex gap-2">
@@ -351,7 +352,7 @@ function KeyOnboarding({ bot }: { bot: ChatBot }) {
         <input
           className={input}
           type="password"
-          placeholder="gsk_…"
+          placeholder="gsk_… u otra API key"
           value={key}
           onChange={(e) => setKey(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && void submit()}
@@ -396,11 +397,28 @@ function splitKeys(raw: string): string[] {
   ];
 }
 
+// De qué servicio es una key, por cómo empieza (igual que el bot, offscreen-audio.js).
+export function keyProviderName(key: string): string | undefined {
+  if (/^gsk_/.test(key)) return "Groq";
+  if (/^sk-ant-/.test(key)) return "Anthropic";
+  if (/^sk-or-/.test(key)) return "OpenRouter";
+  if (/^AIza/.test(key)) return "Gemini";
+  if (/^csk-/.test(key)) return "Cerebras";
+  if (/^xai-/.test(key)) return "xAI";
+  if (/^sk-[a-f0-9]{32}$/.test(key)) return "DeepSeek";
+  if (/^sk-/.test(key)) return "OpenAI";
+  return undefined;
+}
+
 async function testGroqKey(raw: string): Promise<string> {
   const keys = splitKeys(raw);
   for (const [i, key] of keys.entries()) {
     const which = keys.length > 1 ? `La key ${i + 1}` : "Esa key";
-    if (!/^gsk_\w{20,}/.test(key)) return `${which} debe empezar con gsk_`;
+    const provider = keyProviderName(key);
+    if (!provider || key.length < 20)
+      return `${which} no parece de un servicio conocido (Groq, OpenAI, Gemini, Anthropic, OpenRouter, Cerebras, xAI o DeepSeek).`;
+    // Solo las de Groq se comprueban en línea; las demás se prueban al usarlas.
+    if (provider !== "Groq") continue;
     try {
       const r = await fetch("https://api.groq.com/openai/v1/models", {
         headers: { Authorization: `Bearer ${key}` },
@@ -811,7 +829,7 @@ export function ChatMessagesView() {
 }
 
 // ---------- Ajustes ----------
-const maskKey = (k: string) => `gsk_••••${k.slice(-4)}`;
+const maskKey = (k: string) => `${keyProviderName(k) ?? "Key"} ••••${k.slice(-4)}`;
 
 type KeyHealth = { tone: "ok" | "warn" | "bad" | "idle"; text: string };
 function keyHealth(key: string, pool: KeyPool, now: number): KeyHealth {
@@ -947,7 +965,7 @@ function GroqKeysEditor({ bot }: { bot: ChatBot }) {
         <input
           className={input}
           type="password"
-          placeholder={keys.length ? "Pega otra key (gsk_…)" : "Pega tu key (gsk_…)"}
+          placeholder={keys.length ? "Pega otra key (Groq, OpenAI, Gemini…)" : "Pega tu API key"}
           value={draft}
           onChange={(e) => {
             setDraft(e.target.value);
