@@ -4,22 +4,33 @@ const fmtDT = (t) => new Date(t).toLocaleString('es', { day: '2-digit', month: '
 const fmtT = (t) => new Date(t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 let current = null;
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function md(text) {
-  const out = [];
-  let inList = false;
-  for (const raw of String(text || '').split('\n')) {
-    const line = esc(raw).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-    const li = line.match(/^\s*[-*•]\s+(.*)/);
-    if (li) { if (!inList) { out.push('<ul>'); inList = true; } out.push(`<li>${li[1]}</li>`); continue; }
-    if (inList) { out.push('</ul>'); inList = false; }
-    const h = line.match(/^(#{1,4})\s+(.*)/);
-    if (h) out.push(`<h${Math.min(4, h[1].length + 1)}>${h[2]}</h${Math.min(4, h[1].length + 1)}>`);
-    else if (line.trim()) out.push(`<p>${line}</p>`);
+// Todo se construye con nodos (createElement + texto): nada de HTML en cadenas.
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el[k] = v;
+    else el.setAttribute(k, v);
   }
-  if (inList) out.push('</ul>');
-  return `<div class="md">${out.join('')}</div>`;
+  el.append(...kids.flat(Infinity).filter((x) => x != null && x !== false && x !== ''));
+  return el;
 }
+const inline = (s) => s.split(/\*\*(.+?)\*\*/g).map((p, i) => (i % 2 ? h('b', null, p) : p));
+function md(text) {
+  const box = h('div', { class: 'md' });
+  let list = null;
+  for (const line of String(text || '').split('\n')) {
+    const li = line.match(/^\s*[-*•]\s+(.*)/);
+    if (li) { if (!list) box.append((list = h('ul'))); list.append(h('li', null, inline(li[1]))); continue; }
+    list = null;
+    const hd = line.match(/^(#{1,4})\s+(.*)/);
+    if (hd) box.append(h('h' + Math.min(4, hd[1].length + 1), null, inline(hd[2])));
+    else if (line.trim()) box.append(h('p', null, inline(line)));
+  }
+  return box;
+}
+const mut = (text) => h('p', { class: 'mut' }, text);
 
 function download(name, text) {
   const a = document.createElement('a');
@@ -54,13 +65,11 @@ async function loadPeople() {
 async function renderNav() {
   const people = await loadPeople();
   const list = Object.entries(people).sort((a, b) => (b[1].last || 0) - (a[1].last || 0));
-  $('nav').innerHTML = '<div class="lbl">Bitácora · personas</div>';
+  $('nav').replaceChildren(h('div', { class: 'lbl' }, 'Bitácora · personas'));
   for (const [slug, p] of list) {
-    const b = document.createElement('button');
-    b.className = slug === current ? 'on' : '';
-    b.innerHTML = `<span class="av">${esc(p.name.slice(0, 1).toUpperCase())}</span><span>${esc(p.name)}<small>${p.n} stream(s) · ${esc((p.channels || []).map((c) => 'kick/' + c).join(', '))}</small></span>`;
-    b.onclick = () => { current = slug; renderNav(); renderPerson(slug); };
-    $('nav').appendChild(b);
+    $('nav').append(h('button', { class: slug === current ? 'on' : '', onclick: () => { current = slug; renderNav(); renderPerson(slug); } },
+      h('span', { class: 'av' }, p.name.slice(0, 1).toUpperCase()),
+      h('span', null, p.name, h('small', null, `${p.n} stream(s) · ${(p.channels || []).map((c) => 'kick/' + c).join(', ')}`))));
   }
   if (!current && list.length) { current = list[0][0]; renderNav(); renderPerson(current); }
 }
@@ -76,43 +85,44 @@ async function renderPerson(slug) {
   const prof = await get('prof:' + slug, null);
   const idx = (await get('sessIndex', [])).filter((it) => hostsOf(it).some((h) => personSlug(h) === slug));
   const { story, rest } = splitStory(prof?.text);
-  $('main').innerHTML = `
-    <div class="who"><div class="av big">${esc(p.name.slice(0, 1).toUpperCase())}</div>
-      <div><h2>${esc(p.name)}</h2><div class="mut">${idx.length} stream(s) · ${esc((p.channels || []).map((c) => 'kick.com/' + c).join(', '))}${prof?.updated ? ' · historia actualizada ' + fmtDT(prof.updated) : ''}</div></div></div>
-    <div class="card story"><h3>Quién es</h3>${story ? md(story) : '<p class="mut">La historia se escribe sola al terminar cada live en el que aparece. También puedes pulsar «Actualizar historia».</p>'}</div>
-    <div class="card"><h3>Pregúntale a la bitácora</h3>
-      <div class="ask"><input id="q" placeholder="Ej: ¿qué sabes de ${esc(p.name)}?"><button class="b" id="askBtn">Preguntar</button></div>
-      <div class="chips">
-        <button>Dime todo lo que sabes de ${esc(p.name)}</button>
-        <button>¿Qué pasó en su último stream?</button>
-        <button>¿Quiénes son sus amigos o su familia?</button>
-        <button>¿Qué le gusta?</button>
-      </div>
-      <div class="answer" id="answer"></div></div>
-    ${rest ? `<div class="card">${md(rest)}</div>` : ''}
-    <div class="btns"><button class="b g" id="rebuild">Actualizar historia</button><button class="b g" id="exportAll">Exportar (.md)</button></div>
-    <h3 style="margin-top:22px">Streams</h3>
-    <div id="list"></div>`;
-  for (const it of idx) {
-    const d = document.createElement('div');
-    d.className = 'sess';
-    const others = hostsOf(it).filter((h) => personSlug(h) !== slug);
-    d.innerHTML = `<b>${fmtDT(it.start)}</b>${it.end ? '' : '<span class="tag live">en curso</span>'}${others.length ? `<span class="tag">con ${esc(others.join(', '))}</span>` : ''}<br><span class="mut">${esc(it.title || '')}</span>`;
-    d.onclick = () => renderSession(it.key);
-    $('list').appendChild(d);
+  const askBtn = h('button', { class: 'b' }, 'Preguntar');
+  const q = h('input', { placeholder: `Ej: ¿qué sabes de ${p.name}?` });
+  const answer = h('div', { class: 'answer' });
+  const chips = [`Dime todo lo que sabes de ${p.name}`, '¿Qué pasó en su último stream?', '¿Quiénes son sus amigos o su familia?', '¿Qué le gusta?']
+    .map((t) => h('button', { onclick: () => ask(t) }, t));
+  const rebuild = h('button', { class: 'b g' }, 'Actualizar historia');
+  const exportAll = h('button', { class: 'b g' }, 'Exportar (.md)');
+  const sessions = idx.map((it) => {
+    const others = hostsOf(it).filter((n) => personSlug(n) !== slug);
+    return h('div', { class: 'sess', onclick: () => renderSession(it.key) },
+      h('b', null, fmtDT(it.start)),
+      it.end ? null : h('span', { class: 'tag live' }, 'en curso'),
+      others.length ? h('span', { class: 'tag' }, `con ${others.join(', ')}`) : null,
+      h('br'), h('span', { class: 'mut' }, it.title || ''));
+  });
+  $('main').replaceChildren(
+    h('div', { class: 'who' }, h('div', { class: 'av big' }, p.name.slice(0, 1).toUpperCase()),
+      h('div', null, h('h2', null, p.name),
+        h('div', { class: 'mut' }, `${idx.length} stream(s) · ${(p.channels || []).map((c) => 'kick.com/' + c).join(', ')}${prof?.updated ? ' · historia actualizada ' + fmtDT(prof.updated) : ''}`))),
+    h('div', { class: 'card story' }, h('h3', null, 'Quién es'),
+      story ? md(story) : mut('La historia se escribe sola al terminar cada live en el que aparece. También puedes pulsar «Actualizar historia».')),
+    h('div', { class: 'card' }, h('h3', null, 'Pregúntale a la bitácora'),
+      h('div', { class: 'ask' }, q, askBtn), h('div', { class: 'chips' }, chips), answer),
+    rest ? h('div', { class: 'card' }, md(rest)) : null,
+    h('div', { class: 'btns' }, rebuild, exportAll),
+    h('h3', { style: 'margin-top:22px' }, 'Streams'),
+    h('div', { id: 'list' }, sessions));
+  async function ask(text) {
+    if (!text.trim()) return;
+    q.value = text;
+    answer.replaceChildren(mut('Pensando…'));
+    const r = await kmsg({ type: 'journalAsk', slug, q: text }).catch((e) => ({ ok: false, error: e.message }));
+    answer.replaceChildren(r?.ok ? md(r.answer) : mut(`✗ ${r?.error || 'error'}`));
   }
-  const ask = async (q) => {
-    if (!q.trim()) return;
-    $('q').value = q;
-    $('answer').innerHTML = '<p class="mut">Pensando…</p>';
-    const r = await kmsg({ type: 'journalAsk', slug, q }).catch((e) => ({ ok: false, error: e.message }));
-    $('answer').innerHTML = r?.ok ? md(r.answer) : `<p class="mut">✗ ${esc(r?.error || 'error')}</p>`;
-  };
-  $('askBtn').onclick = () => ask($('q').value);
-  $('q').onkeydown = (e) => { if (e.key === 'Enter') ask($('q').value); };
-  document.querySelectorAll('.chips button').forEach((b) => (b.onclick = () => ask(b.textContent)));
-  $('rebuild').onclick = async () => { await call({ type: 'journalProfile', slug }, 'Escribiendo la historia'); renderPerson(slug); };
-  $('exportAll').onclick = async () => {
+  askBtn.onclick = () => ask(q.value);
+  q.onkeydown = (e) => { if (e.key === 'Enter') ask(q.value); };
+  rebuild.onclick = async () => { await call({ type: 'journalProfile', slug }, 'Escribiendo la historia'); renderPerson(slug); };
+  exportAll.onclick = async () => {
     let txt = `# ${p.name}\n\n${prof?.text || ''}\n\n---\n`;
     for (const it of idx) {
       const s = await get('sess:' + it.key, null);
@@ -125,23 +135,28 @@ async function renderPerson(slug) {
 async function renderSession(key) {
   const s = await get('sess:' + key, null);
   if (!s) return;
-  $('main').innerHTML = `
-    <button class="b g" id="back">← Volver</button>
-    <h2 style="margin-top:12px">${esc(s.title || 'Stream')}</h2>
-    <div class="mut">kick.com/${esc(s.slug)} · ${fmtDT(s.start)}${s.end ? ' – ' + fmtT(s.end) : ' (en curso o sin cerrar)'} · ${esc(s.category || '')} · ${s.transcripts.length} min transcritos${s.hosts?.length ? ' · transmitieron: ' + esc([...new Set(s.hosts.map((h) => h.name))].join(', ')) : ''}</div>
-    <div class="btns">
-      <button class="b" id="sum">Generar resumen ahora</button>
-      <button class="b g" id="exp">Exportar (.md)</button>
-      <button class="b g" id="del">Borrar</button>
-    </div>
-    <div class="card"><h3>Resumen</h3>${s.summary ? md(s.summary) : '<p class="mut">Se genera al terminar el live, o pulsa “Generar resumen ahora”.</p>'}</div>
-    <div class="card"><h3>Cada 10 minutos</h3>${s.blocks.length ? s.blocks.map((b) => `<h4>${fmtT(b.from)}–${fmtT(b.to)}${b.host && s.hosts?.length > 1 ? ' · ' + esc(b.host) : ''}</h4>${md(b.text)}`).join('') : '<p class="mut">Aún no hay bloques.</p>'}</div>
-    <div class="card"><details><summary>Transcripción completa</summary><div class="tx">${s.transcripts.map((x) => `[${fmtT(x.t)}] ${esc(x.text)}`).join('\n')}</div></details></div>`;
-  $('back').onclick = () => (current ? renderPerson(current) : renderNav());
-  $('sum').onclick = async () => { await call({ type: 'journalSummary', key }, 'Generando resumen'); renderSession(key); };
-  $('exp').onclick = () => download(`${s.slug}-${new Date(s.start).toISOString().slice(0, 10)}.md`,
+  const back = h('button', { class: 'b g' }, '← Volver');
+  const sum = h('button', { class: 'b' }, 'Generar resumen ahora');
+  const exp = h('button', { class: 'b g' }, 'Exportar (.md)');
+  const del = h('button', { class: 'b g' }, 'Borrar');
+  $('main').replaceChildren(
+    back,
+    h('h2', { style: 'margin-top:12px' }, s.title || 'Stream'),
+    h('div', { class: 'mut' }, `kick.com/${s.slug} · ${fmtDT(s.start)}${s.end ? ' – ' + fmtT(s.end) : ' (en curso o sin cerrar)'} · ${s.category || ''} · ${s.transcripts.length} min transcritos${s.hosts?.length ? ' · transmitieron: ' + [...new Set(s.hosts.map((x) => x.name))].join(', ') : ''}`),
+    h('div', { class: 'btns' }, sum, exp, del),
+    h('div', { class: 'card' }, h('h3', null, 'Resumen'),
+      s.summary ? md(s.summary) : mut('Se genera al terminar el live, o pulsa “Generar resumen ahora”.')),
+    h('div', { class: 'card' }, h('h3', null, 'Cada 10 minutos'),
+      s.blocks.length
+        ? s.blocks.map((b) => [h('h4', null, `${fmtT(b.from)}–${fmtT(b.to)}${b.host && s.hosts?.length > 1 ? ' · ' + b.host : ''}`), md(b.text)])
+        : mut('Aún no hay bloques.')),
+    h('div', { class: 'card' }, h('details', null, h('summary', null, 'Transcripción completa'),
+      h('div', { class: 'tx' }, s.transcripts.map((x) => `[${fmtT(x.t)}] ${x.text}`).join('\n')))));
+  back.onclick = () => (current ? renderPerson(current) : renderNav());
+  sum.onclick = async () => { await call({ type: 'journalSummary', key }, 'Generando resumen'); renderSession(key); };
+  exp.onclick = () => download(`${s.slug}-${new Date(s.start).toISOString().slice(0, 10)}.md`,
     `# ${s.name} — ${s.title}\n${fmtDT(s.start)}\n\n${s.summary || ''}\n\n## Cada 10 minutos\n${s.blocks.map((b) => `### ${fmtT(b.from)}–${fmtT(b.to)}\n${b.text}`).join('\n\n')}\n\n## Transcripción\n${s.transcripts.map((x) => `[${fmtT(x.t)}] ${x.text}`).join('\n')}\n`);
-  $('del').onclick = async () => {
+  del.onclick = async () => {
     if (!confirm('¿Borrar este stream de la bitácora? No se puede deshacer.')) return;
     await call({ type: 'journalDelete', key }, 'Borrando');
     renderNav(); if (current) renderPerson(current);

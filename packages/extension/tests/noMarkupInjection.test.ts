@@ -6,7 +6,7 @@ import { dirname, join, relative, resolve } from "node:path";
 // Firefox Add-ons review flags every assignment of markup to the DOM in the
 // add-on's own code, even of a constant, and asks the developer to justify or
 // remove it. Build nodes with createElement / createElementNS and textContent
-// instead. React's own internals are bundled too, but they are a known library.
+// instead (also in public/, except vendored libs). React's own internals are bundled too, but they are a known library.
 const here = dirname(fileURLToPath(import.meta.url));
 const bundled = [
   resolve(here, "../src"),
@@ -15,13 +15,14 @@ const bundled = [
   resolve(here, "../../shared/src"),
   resolve(here, "../../locales/src"),
   resolve(here, "../../popup-ui/src"),
+  resolve(here, "../public"),
 ];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) return sourceFiles(full);
-    return /\.(?:ts|tsx)$/.test(full) ? [full] : [];
+    return /\.(?:ts|tsx|js)$/.test(full) && !full.includes(join("chatbot", "lib")) ? [full] : [];
   });
 }
 
