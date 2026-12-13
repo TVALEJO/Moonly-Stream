@@ -261,6 +261,8 @@ export interface PopupAdapter {
   getPendingChangelogVersion?(): Promise<string | undefined>;
   /** Moonly Stream: versión nueva que no se pudo instalar sola, y por qué. */
   getUpdateProblem?(): Promise<import("./updateProblem").UpdateProblemView | undefined>;
+  /** Vuelve a comprobar la actualización automática ahora (tras arreglar la instalación). */
+  checkUpdate?(): Promise<void>;
   dismissPendingChangelogVersion?(): Promise<void>;
   changelogUrl?(version: string): string;
   // Optional first-run tour hooks. Demo/site hosts and the in-page panel omit

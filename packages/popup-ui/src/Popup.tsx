@@ -2010,6 +2010,18 @@ export function PopupFrame({
                                         () => false,
                                       )
                                     }
+                                    {...(adapter.checkUpdate
+                                      ? {
+                                          onRecheck: async () => {
+                                            await adapter.checkUpdate?.().catch(() => undefined);
+                                            setUpdateProblem(
+                                              await adapter
+                                                .getUpdateProblem?.()
+                                                .catch(() => undefined),
+                                            );
+                                          },
+                                        }
+                                      : {})}
                                   />
                                 ) : null}
                                 <AnimatePresence initial={false}>

@@ -325,8 +325,9 @@ export function mergeEngineSettings(value: Partial<EngineSettings> | undefined):
         watchlistChannels: normalizeChannelList(
           watchlistField(platform?.kick, "watchlistChannels"),
           IDLE_WATCHLIST_LIMIT,
+          "kick",
         ),
-        excludedChannels: normalizeChannelList(platform?.kick?.excludedChannels),
+        excludedChannels: normalizeChannelList(platform?.kick?.excludedChannels, undefined, "kick"),
         categoryMode: normalizeCategoryMode(platform?.kick?.categoryMode),
         rewardFilter: normalizeRewardFilter(platform?.kick?.rewardFilter, "kick"),
         campaignPins: normalizeIdList(platform?.kick?.campaignPins),
@@ -632,13 +633,34 @@ export function normalizeSubscriptionMarks(value: string[] | undefined): string[
 // raising it again.
 export const IDLE_WATCHLIST_LIMIT = 30;
 
-export function normalizeChannelList(value: string[] | undefined, limit?: number): string[] {
+/**
+ * Un canal tal como lo escribe o pega el usuario → el nombre que usa la
+ * plataforma. Acepta el enlace completo (kick.com/…, twitch.tv/…). En Kick el
+ * nombre de la URL (slug) cambia los guiones bajos por guiones: el usuario
+ * LAS_VALIJAS es kick.com/las-valijas.
+ */
+export function normalizeChannelName(value: string, platform?: Platform): string {
+  const name = value
+    .trim()
+    .replace(/^@+/, "")
+    .toLowerCase()
+    .replace(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:kick\.com|twitch\.tv)\//, "")
+    .replace(/[/?#].*$/, "")
+    .trim();
+  return platform === "kick" ? name.replace(/_/g, "-") : name;
+}
+
+export function normalizeChannelList(
+  value: string[] | undefined,
+  limit?: number,
+  platform?: Platform,
+): string[] {
   if (!Array.isArray(value)) return [];
   const channels = [
     ...new Set(
       value
         .filter((item): item is string => typeof item === "string")
-        .map((item) => item.trim().replace(/^@+/, "").toLowerCase())
+        .map((item) => normalizeChannelName(item, platform))
         .filter(Boolean),
     ),
   ];

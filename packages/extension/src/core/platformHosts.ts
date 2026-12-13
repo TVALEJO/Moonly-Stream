@@ -39,3 +39,14 @@ export const PUSHER_SOCKET_ORIGIN = "wss://*.pusher.com/*";
 
 /** Moonly Stream · Chat IA: Groq, la IA gratuita que transcribe el live y escribe los comentarios. */
 export const GROQ_API_ORIGIN = "https://api.groq.com/*";
+
+/** Moonly Stream · Chat IA: otros proveedores de IA cuyas keys también sirven. */
+export const AI_PROVIDER_ORIGINS = [
+  "https://api.openai.com/*",
+  "https://generativelanguage.googleapis.com/*",
+  "https://api.anthropic.com/*",
+  "https://openrouter.ai/*",
+  "https://api.cerebras.ai/*",
+  "https://api.x.ai/*",
+  "https://api.deepseek.com/*",
+] as const;

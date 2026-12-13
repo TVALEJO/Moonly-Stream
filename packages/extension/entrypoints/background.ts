@@ -3,7 +3,7 @@ import { KickRealtimeConnection, kickRealtimePost } from "@moonly-farm/core/kick
 import { createSocketHostFactory } from "../src/core/socketHostFactory";
 import { SOCKET_HOST_PATH } from "../src/core/socketHost";
 import { installChatBot } from "../src/chatbot/bot";
-import { installSelfUpdate } from "../src/core/selfUpdate";
+import { checkForUpdate, installSelfUpdate } from "../src/core/selfUpdate";
 import { installSettingsBackup } from "../src/core/settingsBackup";
 import { createAccountsManager, isAccountsMessage } from "../src/accounts/manager";
 import { createProxyManager, isProxyMessage } from "../src/proxy/proxyManager";
@@ -678,6 +678,11 @@ async function dispatchMessage(
   if (isAccountsMessage(message)) {
     if (!fromExtensionPage(sender)) throw new Error("not allowed");
     return accounts.handleMessage(message);
+  }
+  if ((message as { type?: string }).type === "moonly:checkUpdate") {
+    if (!fromExtensionPage(sender)) throw new Error("not allowed");
+    if (!import.meta.env.FIREFOX) await checkForUpdate();
+    return { ok: true };
   }
   if (isProxyMessage(message)) {
     if (!fromExtensionPage(sender)) throw new Error("not allowed");

@@ -8,6 +8,7 @@ import {
   KICK_SOCKET_ORIGIN,
   PLATFORM_IVS_ORIGIN,
   GROQ_API_ORIGIN,
+  AI_PROVIDER_ORIGINS,
   PUSHER_SOCKET_ORIGIN,
   TWITCH_CDN_ORIGIN,
   TWITCH_EXTENSION_HOST_ORIGIN,
@@ -109,6 +110,7 @@ export default defineConfig({
       PUSHER_SOCKET_ORIGIN,
       // Moonly Stream · Chat IA: IA gratuita (Groq) para transcribir y comentar.
       GROQ_API_ORIGIN,
+      ...AI_PROVIDER_ORIGINS,
     ],
     // The in-page panel is an extension page the twitch/kick content scripts
     // embed in an iframe, so its document must be web-accessible. Scoped to the

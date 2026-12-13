@@ -376,6 +376,134 @@ let keyDead = {};                // "id|modelo" -> hasta cuándo no usarla
 let keyStats = {};               // id -> { day, calls, invalid, remaining, limit, lastUsed, warned }
 let keyCursor = 0, reportTimer = null;
 const groqKeys = () => String(cfg?.groqKey || '').split(/[\s,;]+/).filter((k) => /^gsk_/.test(k));
+
+// ---------- Otras IAs (cualquier key sirve) ----------
+// Groq sigue siendo la principal (gratis, transcribe y escribe). Si no hay keys de Groq o se les
+// acaba la cuota, el bot usa las demás keys que pegaste, reconocidas por cómo empiezan.
+// Escuchar el audio solo lo hacen Groq, OpenAI y Gemini; las demás solo escriben.
+const AI_PROVIDERS = {
+  openai: { name: 'OpenAI', base: 'https://api.openai.com/v1', models: ['gpt-5-mini', 'gpt-4.1-mini', 'gpt-4o-mini'], json: true, stt: true },
+  gemini: { name: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', models: ['gemini-flash-latest', 'gemini-2.5-flash'], json: true, stt: true },
+  anthropic: { name: 'Anthropic', models: ['claude-opus-5-5'] },
+  openrouter: { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', models: ['openai/gpt-oss-120b:free', 'meta-llama/llama-3.3-70b-instruct:free', 'openrouter/auto'] },
+  cerebras: { name: 'Cerebras', base: 'https://api.cerebras.ai/v1', models: ['gpt-oss-120b', 'llama-3.3-70b'] },
+  xai: { name: 'xAI', base: 'https://api.x.ai/v1', models: ['grok-4-fast', 'grok-3-mini'], json: true },
+  deepseek: { name: 'DeepSeek', base: 'https://api.deepseek.com/v1', models: ['deepseek-chat'], json: true },
+};
+function keyProvider(k) {
+  if (/^gsk_/.test(k)) return 'groq';
+  if (/^sk-ant-/.test(k)) return 'anthropic';
+  if (/^sk-or-/.test(k)) return 'openrouter';
+  if (/^AIza/.test(k)) return 'gemini';
+  if (/^csk-/.test(k)) return 'cerebras';
+  if (/^xai-/.test(k)) return 'xai';
+  if (/^sk-[a-f0-9]{32}$/.test(k)) return 'deepseek';
+  if (/^sk-/.test(k)) return 'openai';
+  return null;
+}
+const altKeys = () => String(cfg?.groqKey || '').split(/[\s,;]+/).filter(Boolean)
+  .map((key) => ({ key, p: keyProvider(key) })).filter((x) => x.p && x.p !== 'groq');
+const anyKeys = () => groqKeys().length > 0 || altKeys().length > 0;
+const canListen = () => groqKeys().length > 0 || altKeys().some((x) => AI_PROVIDERS[x.p].stt);
+const altDead = {};   // "key|modelo" -> hasta cuándo no usarla
+const okJson = (obj) => new Response(JSON.stringify(obj), { status: 200, headers: { 'Content-Type': 'application/json' } });
+const firstJson = (t) => { const m = String(t || '').match(/\{[\s\S]*\}/); return m ? m[0] : String(t || ''); };
+function b64(bytes) {
+  let s = ''; const a = new Uint8Array(bytes);
+  for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// Misma forma que la respuesta de Groq (OpenAI), para que el resto del bot no cambie.
+async function altFetch(path, body, isForm) {
+  const keys = altKeys();
+  let last = null;
+  for (const { key, p } of keys) {
+    const prov = AI_PROVIDERS[p];
+    if (path === '/audio/transcriptions') {
+      if (!prov.stt) continue;
+      for (const model of p === 'openai' ? ['gpt-4o-mini-transcribe', 'whisper-1'] : prov.models) {
+        const id = kid(key) + '|' + model;
+        if (altDead[id] > Date.now()) continue;
+        bg({ type: 'apiCall' });
+        let r;
+        if (p === 'openai') {
+          const fd = new FormData();
+          for (const [k, v] of body.entries()) if (k !== 'model' && k !== 'temperature') fd.append(k, v);
+          fd.append('model', model);
+          r = await fetch(prov.base + '/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: fd });
+          if (r.ok) return r;
+        } else {
+          const file = body.get('file');
+          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: 'POST',
+            headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [
+              { text: 'Transcribe literalmente lo que se dice en este audio, en su idioma. Devuelve solo el texto, sin comentarios. Si no se entiende nada, devuelve un texto vacío.' },
+              { inline_data: { mime_type: 'audio/wav', data: b64(await file.arrayBuffer()) } }
+            ] }] })
+          });
+          if (r.ok) {
+            const j = await r.json();
+            const text = (j.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('').trim();
+            return okJson({ text });
+          }
+        }
+        last = r;
+        if (r.status === 401 || r.status === 403) { log(`${prov.name}: la key no es válida`); break; }
+        if (r.status === 429) { altDead[id] = Date.now() + 10 * 60000; continue; }
+      }
+      continue;
+    }
+    // Chat: la petición viene en formato OpenAI (mensajes, JSON).
+    const wantJson = body.response_format?.type === 'json_object';
+    const system = body.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+    const rest = body.messages.filter((m) => m.role !== 'system');
+    for (const model of prov.models) {
+      const id = kid(key) + '|' + model;
+      if (altDead[id] > Date.now()) continue;
+      bg({ type: 'apiCall' });
+      let r;
+      if (p === 'anthropic') {
+        r = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model, max_tokens: 4096, output_config: { effort: 'low' },
+            ...(system ? { system: system + (wantJson ? '\n\nResponde solo con el objeto JSON.' : '') } : {}),
+            messages: rest.map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) }))
+          })
+        });
+        if (r.ok) {
+          const j = await r.json();
+          if (j.stop_reason === 'refusal') { last = r; continue; }
+          const text = (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+          return okJson({ choices: [{ message: { content: wantJson ? firstJson(text) : text } }] });
+        }
+      } else {
+        const req = { model, messages: body.messages, max_completion_tokens: Math.max(1024, body.max_completion_tokens || 0) };
+        if (wantJson && prov.json) req.response_format = { type: 'json_object' };
+        if (/^gpt-5/.test(model)) req.reasoning_effort = 'low';
+        r = await fetch(prov.base + '/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(req)
+        });
+        if (r.ok) {
+          const j = await r.json();
+          const text = j.choices?.[0]?.message?.content || '';
+          if (!text) { last = r; continue; }
+          return okJson({ choices: [{ message: { content: wantJson ? firstJson(text) : text } }] });
+        }
+      }
+      last = r;
+      if (r.status === 401 || r.status === 403) { log(`${prov.name}: la key no es válida`); break; }
+      if (r.status === 429) { altDead[id] = Date.now() + 10 * 60000; continue; }
+      // 400/404: ese modelo no está en esta cuenta; probar el siguiente
+    }
+  }
+  return last || new Response('{"error":{"message":"no keys"}}', { status: 429 });
+}
 function restorePool(pool) {
   keyDead = { ...(pool?.dead || {}) };
   keyStats = { ...(pool?.stats || {}) };
@@ -393,6 +521,7 @@ function statFor(key) {
 async function groqFetch(path, body, isForm) {
   const model = isForm ? body.get('model') : body.model;
   const keys = groqKeys();
+  if (!keys.length) return altFetch(path, body, isForm);
   let last = null;
   const first = keyCursor % Math.max(1, keys.length);
   for (let n = 0; n < keys.length; n++) {
@@ -431,6 +560,11 @@ async function groqFetch(path, body, isForm) {
     if (daily && keys.length > 1) log(`Groq: key ${i + 1} sin cuota en ${model}, paso a la siguiente`);
     reportPool(); last = r;
   }
+  // Groq sin cuota (o keys inválidas): probar con las demás keys que haya.
+  if (altKeys().length) {
+    const alt = await altFetch(path, body, isForm);
+    if (alt.ok) return alt;
+  }
   return last || new Response('{"error":{"message":"all keys limited per day"}}', { status: 429 });
 }
 
@@ -462,7 +596,7 @@ async function groqTranscribe(samples) {
   const bytes = wavBytes(normalize(samples));
   const lang = LANGS[String(live.language || '').toLowerCase()];
   let r = null, limited = null;
-  for (const m of WHISPER_MODELS) {
+  for (const m of groqKeys().length ? WHISPER_MODELS : []) {
     if (exhausted[m] > Date.now()) continue;
     const fd = new FormData();
     fd.append('file', new Blob([bytes], { type: 'audio/wav' }), 'audio.wav');
@@ -479,9 +613,20 @@ async function groqTranscribe(samples) {
     }
     if (r.status !== 404 && r.status !== 400) break;
   }
+  if (!r && altKeys().some((x) => AI_PROVIDERS[x.p].stt)) {
+    // Groq sin cuota de audio (o sin keys de Groq): transcribir con OpenAI o Gemini.
+    const fd = new FormData();
+    fd.append('file', new Blob([bytes], { type: 'audio/wav' }), 'audio.wav');
+    fd.append('model', WHISPER_MODELS[0]);
+    fd.append('response_format', 'json');
+    if (lang) fd.append('language', lang);
+    fd.append('prompt', whisperPrompt());
+    r = await altFetch('/audio/transcriptions', fd, true);
+  }
   if (!r) {
+    if (!canListen()) throw new Error('Tus keys solo sirven para escribir: agrega una key de Groq (gratis), OpenAI o Gemini para escuchar el directo');
     backoffUntil = Math.max(backoffUntil, Math.min(...WHISPER_MODELS.map((m) => exhausted[m] || 0)));
-    throw new Error('Groq sin cuota de audio: pausa');
+    throw new Error('Sin cuota de audio en tus keys: pausa');
   }
   if (r.status === 429 || (!r.ok && limited)) await groqLimit(limited || r, 'Whisper');
   if (r.status === 401) throw new Error('API key de Groq inválida');
@@ -515,7 +660,9 @@ async function callGroq(samples) {
   const memTxt = memory.map((m) => `- hace ${Math.round((Date.now() - m.t) / 60000)} min: ${m.text}`).join('\n') || '(nada aún)';
   const user = `TRANSCRIPCIÓN de los últimos segundos:\n"${transcripcion}"\n\nUsuarios del chat: ${chatUsers.join(', ') || '-'}\n\nLo que ha pasado antes en el stream:\n${memTxt}\n\nChat reciente (solo ambiente, no copiar):\n${chatTxt}\n\nTus últimos mensajes (no repetir): ${mine.join(' | ') || '-'}`;
 
-  const models = [cfg.groqModel, ...GROQ_CHAT_FALLBACK.filter((m) => m !== cfg.groqModel)].filter((m) => m && !(exhausted[m] > Date.now()));
+  let models = [cfg.groqModel, ...GROQ_CHAT_FALLBACK.filter((m) => m !== cfg.groqModel)].filter((m) => m && !(exhausted[m] > Date.now()));
+  // Groq agotado pero hay otras keys: una vuelta más (groqFetch pasa a las demás).
+  if (!models.length && altKeys().length) models = [GROQ_CHAT_FALLBACK[0]];
   if (!models.length) {
     const until = Math.min(...GROQ_CHAT_FALLBACK.map((m) => exhausted[m] || 0).filter((t) => t > Date.now()), Date.now() + 30 * 60000);
     backoffUntil = Math.max(backoffUntil, until);
@@ -560,7 +707,7 @@ let heard = [];                              // últimas transcripciones (para s
 const addHeard = (text) => { heard.push({ t: Date.now(), text }); heard = heard.slice(-8); };
 let recording = false, lastRecord = null;   // última transcripción del registro continuo
 async function recordChunk() {
-  if (recording || !live || !groqKeys().length) return;
+  if (recording || !live || !canListen()) return;
   if (Date.now() < backoffUntil) return;
   const samples = lastSamples(60);
   if (samples.length < SR * 20 || rms(samples) < 0.004) return;
@@ -575,7 +722,7 @@ async function recordChunk() {
 // ---------- ¿Quién está transmitiendo? (canales que comparten varias personas) ----------
 let hostTimer = null, hostCandidate = null, detecting = false;
 async function detectHost() {
-  if (detecting || !live || !groqKeys().length || Date.now() < backoffUntil) return;
+  if (detecting || !live || !anyKeys() || Date.now() < backoffUntil) return;
   const recent = heard.filter((h) => Date.now() - h.t < 8 * 60000);
   if (recent.map((h) => h.text).join(' ').split(/\s+/).length < 40) return;   // poco material todavía
   detecting = true;

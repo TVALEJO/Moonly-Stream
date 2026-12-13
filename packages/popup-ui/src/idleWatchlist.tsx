@@ -78,7 +78,9 @@ export function IdleWatchlistPanel({
   }
 
   function addChannel(): void {
-    const username = channelNameFromInput(value);
+    const typed = channelNameFromInput(value);
+    // Kick usa guiones en el nombre del canal (LAS_VALIJAS → las-valijas).
+    const username = typed && platform === "kick" ? typed.replace(/_/g, "-") : typed;
     if (!username) {
       if (value.trim()) setNotice(t("watchlistInvalid"));
       return;
