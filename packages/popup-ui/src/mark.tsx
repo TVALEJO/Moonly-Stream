@@ -1,7 +1,7 @@
 import * as React from "react";
 import { MOONLY_LOGO_URI } from "./moonlyLogo";
 
-/** Moonly Stream: el logo original de Moonly en rosa (ver branding/moonly-farm-256.png). */
+/** Moonly Stream: el logo de la app (ver branding/moonly-stream-512.png). */
 export function MoonlyFarmMark({
   size = 24,
   className,
