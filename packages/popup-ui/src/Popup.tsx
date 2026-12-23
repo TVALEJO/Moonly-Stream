@@ -50,6 +50,7 @@ import {
   type PopupView,
 } from "./shell";
 import { DEFAULT_HOST_CAPABILITIES, HostCapabilitiesContext } from "./hostCapabilities";
+import { Backdrop } from "./backdrop/Backdrop";
 import { GamesPanel } from "./games";
 import {
   GITHUB_STAR_NUDGE_MIN_DAYS,
@@ -209,8 +210,8 @@ export interface PopupWindowFrame {
 // a change inside never makes the extension popup re-lay-out and
 // re-measure the whole document to resize its window.
 export const POPUP_FRAME_CLASS =
-  // Moonly Stream: fondo morado profundo; barra y contenido flotan como paneles curvos.
-  "@container relative flex h-[600px] w-[720px] max-w-full gap-1.5 overflow-clip [contain:strict] bg-[#0f050b] bg-[radial-gradient(90%_60%_at_0%_0%,rgb(212_19_74/0.22),transparent_60%),radial-gradient(80%_60%_at_100%_100%,rgb(255_111_168/0.16),transparent_60%)] p-1.5 shadow-2xl shadow-black/30";
+  // Moonly Stream: barra y contenido flotan como paneles sobre el fondo (backdrop/).
+  "@container relative flex h-[600px] w-[720px] max-w-full gap-2.5 overflow-clip [contain:strict] isolate bg-[#0b070b] p-2.5 shadow-2xl shadow-black/30";
 const WINDOW_FRAME_CLASS =
   "@container relative flex h-dvh w-full overflow-clip [contain:strict] bg-zinc-50 dark:bg-zinc-950";
 // In the window frame, a view's title row and body share one centred column,
@@ -1867,6 +1868,7 @@ export function PopupFrame({
                   {...(windowFrame ? { "data-frame": "window" } : {})}
                   className={windowFrame ? WINDOW_FRAME_CLASS : POPUP_FRAME_CLASS}
                 >
+                  {windowFrame ? null : <Backdrop farming={automation[platform]} />}
                   <InertDuringTour touring={touring}>
                     <TooltipScope>
                       <WorkspaceRail
@@ -1909,7 +1911,12 @@ export function PopupFrame({
                         className={cn(
                           "flex min-w-0 flex-1 flex-col",
                           !windowFrame
-                            && "overflow-hidden rounded-[18px] border border-zinc-200/70 bg-zinc-50 shadow-[0_8px_30px_-12px_rgb(163_18_63/0.55)] dark:border-white/[0.07] dark:bg-zinc-950",
+                            && "overflow-hidden rounded-[16px] border border-zinc-200/70 bg-zinc-50 dark:border-white/[0.08]",
+                          // Los ajustes son texto corrido con cabeceras fijas: fondo liso para leer.
+                          !windowFrame
+                            && (view === "settings" || view === "chatSettings"
+                              ? "dark:bg-zinc-950"
+                              : "dark:bg-zinc-950/82"),
                         )}
                       >
                         {/* The status strip sits above every view, so what is being farmed is
@@ -1953,7 +1960,7 @@ export function PopupFrame({
                             windowFrame && windowContentClass,
                           )}
                         >
-                          <h1 className="font-display shrink-0 truncate text-[15px] font-bold tracking-[-0.01em] text-zinc-900 dark:text-zinc-50">
+                          <h1 className="font-display shrink-0 truncate text-[18px] leading-7 font-bold tracking-[-0.025em] text-zinc-900 dark:text-zinc-50">
                             {viewTitle}
                           </h1>
                           <div

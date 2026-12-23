@@ -472,7 +472,7 @@ export function MetaStat({
 }) {
   return (
     <div className="rounded-lg bg-zinc-50 px-2 py-1.5 dark:bg-zinc-800/60">
-      <div className="mb-0.5 flex items-center gap-1 text-[9px] font-semibold uppercase text-zinc-400 dark:text-zinc-500">
+      <div className="mb-0.5 flex items-center gap-1 text-[10px] font-semibold text-zinc-400 dark:text-zinc-500">
         <Icon size={11} /> {label}
       </div>
       <div className="truncate text-xs font-semibold tabular text-zinc-800 dark:text-zinc-100">

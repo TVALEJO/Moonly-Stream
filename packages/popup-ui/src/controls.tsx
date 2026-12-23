@@ -49,7 +49,7 @@ export function Segmented<T extends string>({
           key={option.value}
           value={option.value}
           {...(itemAttribute ? { [itemAttribute]: option.value } : {})}
-          className="rounded-md px-2.5 py-0.5 text-[10px] font-semibold text-zinc-400 outline-none transition not-data-[pressed]:hover:text-zinc-600 focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] data-[pressed]:bg-[var(--ink)] data-[pressed]:text-[var(--ink-contrast)] dark:not-data-[pressed]:hover:text-zinc-200"
+          className="rounded-md px-2 py-1 text-[10.5px] font-semibold text-zinc-400 outline-none transition not-data-[pressed]:hover:text-zinc-600 focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] data-[pressed]:bg-[var(--picked)] data-[pressed]:text-[var(--on-picked)] dark:not-data-[pressed]:hover:text-zinc-200"
         >
           {option.label}
           {option.count !== undefined ? (

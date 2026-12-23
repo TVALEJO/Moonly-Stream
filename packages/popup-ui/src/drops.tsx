@@ -603,7 +603,7 @@ export function CampaignCard({
                     >
                       {stats.completed}/{stats.totalRewards}
                     </div>
-                    <div className="mt-0.5 text-[9px] font-medium uppercase text-zinc-400 dark:text-zinc-500">
+                    <div className="mt-0.5 text-[10px] font-medium text-zinc-400 dark:text-zinc-500">
                       {t("subscriptionRewards")}
                     </div>
                     <div className="mt-1 text-[10px] text-zinc-500 dark:text-zinc-400">

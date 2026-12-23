@@ -321,7 +321,7 @@ function KeyOnboarding({ bot }: { bot: ChatBot }) {
   return (
     <div className={cn(card, "p-4")}>
       <div className="flex items-center gap-2">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--ink-soft)] text-zinc-700 dark:text-zinc-200">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--ink-soft)] text-zinc-700 dark:text-zinc-200">
           <KeyRound size={15} />
         </span>
         <div>
@@ -734,7 +734,7 @@ export function ChatMessagesView() {
             className={cn(
               "rounded-md px-2.5 py-1 text-[11.5px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]",
               filter === id
-                ? "bg-[var(--ink)] text-[var(--ink-contrast)]"
+                ? "bg-[var(--picked)] text-[var(--on-picked)]"
                 : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100",
             )}
           >

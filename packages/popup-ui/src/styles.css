@@ -40,30 +40,50 @@
     system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SFMono-Regular",
     Menlo, monospace;
+
+  /* Neutros con un punto de rosa y la escala de la marca. Se cambian aquí,
+     en la paleta, para que todos los componentes hablen el mismo idioma. */
+  --color-zinc-50: #fbf7f9;
+  --color-zinc-100: #f5edf2;
+  --color-zinc-200: #e8dae2;
+  --color-zinc-300: #d3c2cc;
+  --color-zinc-400: #ab9aa6;
+  --color-zinc-500: #8a7885;
+  --color-zinc-600: #665562;
+  --color-zinc-700: #40313c;
+  --color-zinc-800: #2a1f28;
+  --color-zinc-900: #161016;
+  --color-zinc-950: #0b070b;
+  --color-pink-50: #fff0f6;
+  --color-pink-300: #ff9dc4;
+  --color-pink-400: #ee7eab;
+  --color-pink-500: #d9447f;
+  --color-pink-600: #d81f6b;
+  --color-pink-700: #b01455;
 }
 
-/* Moonly Stream is flat and monochrome. Black ink is the only accent: primary
- * buttons, selections, switches, progress and the farming state all use it, and
- * it inverts to off-white on a dark ground. Surfaces are solid fills separated
- * by hairlines — no gradients, no glows, no drop shadows.
+/* Un color, un significado: blanco rosado = elegido, rosa = acción, encendido y
+ * progreso. Superficies lisas separadas por filos finos: sin degradados, sin
+ * brillos, sin cristal.
  *
- * Platform colour survives only where a platform has to be named: the status
- * dots on the rail's Twitch/Kick switch and per-row platform badges
- * (--platform-*). --accent-* are kept as aliases of ink so components need not
- * know. docs/brand.md records the rule. */
+ * El color de plataforma sólo aparece donde hay que nombrarla: los puntos de
+ * Twitch/Kick y sus insignias (--platform-*). --accent-* y --brand-* son alias
+ * de --ink para que los componentes no tengan que saberlo. */
 :root, :host {
-  --ink: #0a0a0a;
-  --ink-text: #0a0a0a;
+  --ink: #c4175e;
+  --ink-text: #a8124f;
   --ink-contrast: #ffffff;
-  --ink-soft: rgb(10 10 10 / 0.06);
-  --ink-ring: rgb(10 10 10 / 0.35);
+  --ink-soft: rgb(196 23 94 / 0.09);
+  --ink-ring: rgb(196 23 94 / 0.45);
+  --picked: #c4175e;
+  --on-picked: #ffffff;
 
   --accent: var(--ink);
   --accent-strong: var(--ink);
   --accent-text: var(--ink-text);
   --accent-contrast: var(--ink-contrast);
   --accent-soft: var(--ink-soft);
-  --accent-softer: rgb(10 10 10 / 0.035);
+  --accent-softer: rgb(196 23 94 / 0.045);
   --accent-ring: var(--ink-ring);
   --accent-glow: transparent;
   --brand: var(--ink);
@@ -72,16 +92,15 @@
   --brand-soft: var(--ink-soft);
   --brand-ring: var(--ink-ring);
 
-  /* A raised surface: one solid fill and a hairline. */
+  /* Una superficie: un relleno liso y un filo. */
   --surface: #ffffff;
-  --surface-edge: #e4e4e7;
+  --surface-edge: #e8dae2;
 
-  /* Moonly Stream: el riel es glass rosa en ambos temas. */
-  --rail-bg: #180812;
-  --rail-edge: rgb(255 156 204 / 0.16);
-  --rail-selected: rgb(232 70 127 / 0.22);
-  --glass-border: rgb(255 255 255 / 0.14);
-  --glass-highlight: rgb(255 255 255 / 0.28);
+  /* La barra lateral es de noche en los dos temas. */
+  --rail-bg: #0b070b;
+  --rail-edge: rgb(255 255 255 / 0.08);
+  --rail-picked: #f3e1ea;
+  --rail-on-picked: #1a0c14;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   --platform-twitch: #9147ff;
@@ -92,14 +111,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root, :host {
-    --ink: #fafafa;
-    --ink-text: #fafafa;
-    --ink-contrast: #0a0a0a;
-    --ink-soft: rgb(255 255 255 / 0.08);
-    --ink-ring: rgb(255 255 255 / 0.4);
-    --accent-softer: rgb(255 255 255 / 0.04);
-    --surface: #111111;
-    --surface-edge: #262626;
+    --ink: #c93a73;
+    --ink-text: #f2a5c3;
+    --ink-contrast: #ffffff;
+    --ink-soft: rgb(255 77 148 / 0.17);
+    --ink-ring: rgb(255 107 166 / 0.65);
+    --picked: #f3e1ea;
+    --on-picked: #1a0c14;
+    --accent-softer: rgb(255 77 148 / 0.07);
+    --surface: #161016;
+    --surface-edge: #2a1f28;
     --platform-twitch-text: #c4a7ff;
     --platform-kick-text: #7bfd49;
   }
@@ -145,31 +166,31 @@
 }
 
 @utility rail {
-  background-color: var(--rail-bg);
-  background-image:
-    radial-gradient(130% 55% at 0% 0%, rgb(232 70 127 / 0.30), transparent 62%),
-    radial-gradient(120% 50% at 100% 100%, rgb(255 111 168 / 0.24), transparent 60%),
-    linear-gradient(180deg, #2a0a1c 0%, #0f050b 100%);
+  background-color: color-mix(in srgb, var(--rail-bg) 86%, transparent);
 }
 
-/* Elemento activo: píldora de cristal con brillo superior y halo rosa. */
+/* El destino elegido: blanco con tinta oscura. */
 @utility rail-selected {
   position: relative;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.04)),
-    linear-gradient(90deg, rgb(232 70 127 / 0.32), rgb(255 111 168 / 0.16));
-  border-color: var(--glass-border) !important;
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    0 6px 18px -8px rgb(212 19 74 / 0.75);
-  backdrop-filter: blur(14px) saturate(160%);
+  color: var(--rail-on-picked) !important;
+  background-color: var(--rail-picked);
 }
 
-/* Contenedores de cristal del riel (selector de plataforma, pie). */
-@utility rail-glass {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02));
-  border: 1px solid rgb(255 255 255 / 0.09);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10);
-  backdrop-filter: blur(14px) saturate(150%);
+/* Contenedores de la barra (selector de plataforma, pie). */
+@utility rail-well {
+  background-color: rgb(0 0 0 / 0.35);
+  border: 1px solid var(--rail-edge);
+}
+
+/* Mini logo de cada función: azulejo rosa con el glifo claro. */
+@utility rail-tile {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  color: #f1eeff;
+  background-color: #b9366a;
 }
 
 @layer utilities {

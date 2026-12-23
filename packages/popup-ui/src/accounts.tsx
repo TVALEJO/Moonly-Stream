@@ -180,7 +180,7 @@ function Avatar({ name, platform, url }: { name: string; platform: Platform; url
       aria-hidden
       className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white"
       style={{
-        background: `linear-gradient(135deg, ${PLATFORMS[platform].color}, ${PLATFORMS[platform].color}99)`,
+        background: PLATFORMS[platform].color,
         color: platform === "kick" ? "#0b0b0b" : "#fff",
       }}
     >
@@ -385,7 +385,7 @@ function LoginPanel({
   return (
     <div
       data-account-login
-      className="rounded-2xl border border-pink-300/50 bg-gradient-to-b from-pink-50 to-white p-3.5 dark:border-pink-400/20 dark:from-pink-500/[0.06] dark:to-zinc-900"
+      className="rounded-2xl border border-pink-300/50 bg-white p-3.5 dark:border-pink-400/25 dark:bg-zinc-900"
     >
       <div className="flex items-center gap-2 text-[12.5px] font-semibold text-zinc-900 dark:text-zinc-50">
         <KeyRound size={14} className="text-pink-500" />
