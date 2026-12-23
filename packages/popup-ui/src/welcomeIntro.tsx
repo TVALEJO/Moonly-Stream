@@ -7,15 +7,15 @@ import { MOONLY_LOGO_URI } from "./moonlyLogo";
 // Moonly Stream · intro de bienvenida (solo la primera vez).
 //
 // Galaxia rosada que gira despacio detrás del logo. Los rosas son los del logo,
-// medidos en branding/moonly-farm-256.png: el aro (#E51F4F) y la esfera
-// (#EE2B72 → #EF4683). Con "reducir movimiento" se dibuja una sola vez, quieta.
+// medidos en branding/moonly-stream-512.png: el aro (#8646EC) y la esfera
+// (#5A35F0 → #9D85FF). Con "reducir movimiento" se dibuja una sola vez, quieta.
 
 export const INTRO_SEEN_KEY = "moonly.introSeen";
 
-export const LOGO_PINK = "#E51F4F";
-const SPHERE_PINK = "#EE2B72";
-const SPHERE_LIGHT = "#EF4683";
-const SPACE = "#07020a";
+export const LOGO_RING = "#8646EC";
+const SPHERE = "#5A35F0";
+const SPHERE_LIGHT = "#9D85FF";
+const SPACE = "#08070d";
 
 const COPY: Record<string, { tagline: string; start: string; language: string }> = {
   es: {
@@ -130,7 +130,7 @@ function GalaxyCanvas({ reducedMotion }: { reducedMotion: boolean }) {
         const alpha = 0.45 + Math.sin(time / 900 + star.twinkle) * 0.3;
         context.globalAlpha = Math.max(0.08, alpha);
         context.fillStyle =
-          star.hue === "white" ? "#fff5f8" : star.hue === "pink" ? SPHERE_PINK : SPHERE_LIGHT;
+          star.hue === "white" ? "#f1eeff" : star.hue === "pink" ? SPHERE : SPHERE_LIGHT;
         context.beginPath();
         context.arc(x, y, star.size, 0, Math.PI * 2);
         context.fill();
@@ -218,7 +218,7 @@ export function WelcomeIntro({
             <div
               aria-hidden
               className="absolute -inset-6 rounded-full blur-2xl"
-              style={{ background: `radial-gradient(circle, ${LOGO_PINK}66, transparent 70%)` }}
+              style={{ background: `radial-gradient(circle, ${LOGO_RING}66, transparent 70%)` }}
             />
             <img
               src={MOONLY_LOGO_URI}
@@ -226,14 +226,14 @@ export function WelcomeIntro({
               width={96}
               height={96}
               className="relative h-24 w-24 rounded-full"
-              style={{ boxShadow: `0 0 0 1px ${LOGO_PINK}55, 0 18px 50px -12px ${LOGO_PINK}` }}
+              style={{ boxShadow: `0 0 0 1px ${LOGO_RING}55, 0 18px 50px -12px ${LOGO_RING}` }}
             />
           </div>
           <h1
             className="mt-5 text-[28px] font-bold tracking-tight"
             style={{
               animation: "moonly-intro-rise 900ms 120ms cubic-bezier(.2,.8,.2,1) both",
-              textShadow: `0 2px 24px ${LOGO_PINK}99`,
+              textShadow: `0 2px 24px ${LOGO_RING}99`,
             }}
           >
             Moonly <span style={{ color: SPHERE_LIGHT }}>Stream</span>
@@ -257,8 +257,8 @@ export function WelcomeIntro({
             onClick={finish}
             className="rounded-xl py-2.5 text-[13px] font-semibold text-white outline-none transition-[filter,transform] hover:brightness-110 active:scale-[.98] focus-visible:ring-2 focus-visible:ring-white/70"
             style={{
-              background: `linear-gradient(135deg, ${LOGO_PINK}, ${SPHERE_PINK})`,
-              boxShadow: `0 10px 30px -10px ${LOGO_PINK}`,
+              background: `linear-gradient(135deg, ${LOGO_RING}, ${SPHERE})`,
+              boxShadow: `0 10px 30px -10px ${LOGO_RING}`,
             }}
           >
             {copy.start}

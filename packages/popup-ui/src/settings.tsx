@@ -317,121 +317,125 @@ export function SettingsView({
           <SettingsTabs value={tab} onChange={setTab} />
 
           <div hidden={tab !== "general"} className="space-y-4">
-          {(() => {
-                const groups = (generalSection?.groups ?? []).filter(
-                  (group) => group.id !== "general.advanced",
-                );
-                const renderGroup = (group: (typeof groups)[number]) => (
-                  <SettingsSection
-                    key={group.id}
-                    id={group.id}
-                    title={t(group.titleKey)}
-                    description={group.description}
-                  >
-                    {renderGroupContent(group, false)}
-                  </SettingsSection>
-                );
-                const main = groups.filter((group) => GENERAL_ESSENTIAL.includes(group.id));
-                const more = groups.filter((group) => !GENERAL_ESSENTIAL.includes(group.id));
-                return (
-                  <>
-                    {main.map(renderGroup)}
-                    <MoreOptions
-                      count={more.length}
-                      forceOpen={more.some((group) => group.id === focusGroupId)}
-                    >
-                      {more.map(renderGroup)}
-                    </MoreOptions>
-                  </>
-                );
-              })()}
-          </div>
-
-          {platformSections.map((section) => {
-              const main = section.groups.filter((group) =>
-                PLATFORM_ESSENTIAL.some((suffix) => group.id === `${section.id}.${suffix}`),
+            {(() => {
+              const groups = (generalSection?.groups ?? []).filter(
+                (group) => group.id !== "general.advanced",
               );
-              const more = section.groups.filter((group) => !main.includes(group));
-              const renderGroup = (group: (typeof section.groups)[number]) => (
-                <SettingsGroup
+              const renderGroup = (group: (typeof groups)[number]) => (
+                <SettingsSection
                   key={group.id}
                   id={group.id}
                   title={t(group.titleKey)}
                   description={group.description}
-                  badge={group.badge}
                 >
-                  {group.entries.map((entry) => (
-                    <React.Fragment key={entry.id}>{entry.render()}</React.Fragment>
-                  ))}
-                </SettingsGroup>
+                  {renderGroupContent(group, false)}
+                </SettingsSection>
               );
+              const main = groups.filter((group) => GENERAL_ESSENTIAL.includes(group.id));
+              const more = groups.filter((group) => !GENERAL_ESSENTIAL.includes(group.id));
               return (
-                <div key={section.id} hidden={section.id !== tab} className="space-y-4">
-                  <SettingsSection
-                    id={section.id}
-                    title={PLATFORMS[section.id as Platform].label}
-                    description={section.description}
+                <>
+                  {main.map(renderGroup)}
+                  <MoreOptions
+                    count={more.length}
+                    forceOpen={more.some((group) => group.id === focusGroupId)}
                   >
-                    {section.rows.length > 0 ? (
-                      <div className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                        {section.rows.map((row) => (
-                          <React.Fragment key={row.id}>{row.render()}</React.Fragment>
-                        ))}
-                      </div>
-                    ) : null}
-                    {main.map(renderGroup)}
-                {section.id === "twitch" && extensionEnabledChange ? (
-                  <div data-tour="settings-twitch-extensions" className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                    <SettingRow
-                      title="Extensiones de Twitch"
-                      description="Fortnite y NoPixel: recompensas de sus extensiones en Twitch."
-                      checked={extensionsShown || anyExtensionOn}
-                      disabled={anyExtensionOn}
-                      disabledReason="Apaga Fortnite y NoPixel para ocultarlas."
-                      onChange={setExtensionsShown}
-                    />
-                    {onOpenExtensionView && (extensionsShown || anyExtensionOn) ? (
-                      <div className="flex flex-wrap gap-2 py-3">
-                        {(["fortnite", "nopixel"] as const).map((id) => (
-                          <button
-                            key={id}
-                            type="button"
-                            onClick={() => onOpenExtensionView(id)}
-                            className="rounded-md border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                          >
-                            {id === "fortnite" ? "Ver Fortnite" : "Ver NoPixel"}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-                    <MoreOptions
-                      count={more.length}
-                      forceOpen={more.some((group) => group.id === focusGroupId)}
-                    >
-                      {more.map(renderGroup)}
-                    </MoreOptions>
-                  </SettingsSection>
-                  {section.id === "twitch" ? extensionSettings : null}
-                </div>
+                    {more.map(renderGroup)}
+                  </MoreOptions>
+                </>
               );
-            })}
+            })()}
+          </div>
+
+          {platformSections.map((section) => {
+            const main = section.groups.filter((group) =>
+              PLATFORM_ESSENTIAL.some((suffix) => group.id === `${section.id}.${suffix}`),
+            );
+            const more = section.groups.filter((group) => !main.includes(group));
+            const renderGroup = (group: (typeof section.groups)[number]) => (
+              <SettingsGroup
+                key={group.id}
+                id={group.id}
+                title={t(group.titleKey)}
+                description={group.description}
+                badge={group.badge}
+              >
+                {group.entries.map((entry) => (
+                  <React.Fragment key={entry.id}>{entry.render()}</React.Fragment>
+                ))}
+              </SettingsGroup>
+            );
+            return (
+              <div key={section.id} hidden={section.id !== tab} className="space-y-4">
+                <SettingsSection
+                  id={section.id}
+                  title={PLATFORMS[section.id as Platform].label}
+                  description={section.description}
+                >
+                  {section.rows.length > 0 ? (
+                    <div className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+                      {section.rows.map((row) => (
+                        <React.Fragment key={row.id}>{row.render()}</React.Fragment>
+                      ))}
+                    </div>
+                  ) : null}
+                  {main.map(renderGroup)}
+                  {section.id === "twitch" && extensionEnabledChange ? (
+                    <div
+                      data-tour="settings-twitch-extensions"
+                      className="divide-y divide-zinc-100 dark:divide-zinc-800/70"
+                    >
+                      <SettingRow
+                        title="Extensiones de Twitch"
+                        description="Fortnite y NoPixel: recompensas de sus extensiones en Twitch."
+                        checked={extensionsShown || anyExtensionOn}
+                        disabled={anyExtensionOn}
+                        disabledReason="Apaga Fortnite y NoPixel para ocultarlas."
+                        onChange={setExtensionsShown}
+                      />
+                      {onOpenExtensionView && (extensionsShown || anyExtensionOn) ? (
+                        <div className="flex flex-wrap gap-2 py-3">
+                          {(["fortnite", "nopixel"] as const).map((id) => (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={() => onOpenExtensionView(id)}
+                              className="rounded-md border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                            >
+                              {id === "fortnite" ? "Ver Fortnite" : "Ver NoPixel"}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  <MoreOptions
+                    count={more.length}
+                    forceOpen={more.some((group) => group.id === focusGroupId)}
+                  >
+                    {more.map(renderGroup)}
+                  </MoreOptions>
+                </SettingsSection>
+                {section.id === "twitch" ? extensionSettings : null}
+              </div>
+            );
+          })}
 
           {generalSection?.groups.find((group) => group.id === "general.advanced") ? (
             <div hidden={tab !== "advanced"}>
-            <SettingsSection
-              id="general.advanced"
-              title={t("settingsGroupAdvanced")}
-              description={
-                generalSection.groups.find((group) => group.id === "general.advanced")!.description
-              }
-            >
-              {renderGroupContent(
-                generalSection.groups.find((group) => group.id === "general.advanced")!,
-                false,
-              )}
-            </SettingsSection>
+              <SettingsSection
+                id="general.advanced"
+                title={t("settingsGroupAdvanced")}
+                description={
+                  generalSection.groups.find((group) => group.id === "general.advanced")!
+                    .description
+                }
+              >
+                {renderGroupContent(
+                  generalSection.groups.find((group) => group.id === "general.advanced")!,
+                  false,
+                )}
+              </SettingsSection>
             </div>
           ) : null}
         </div>
@@ -440,140 +444,144 @@ export function SettingsView({
       {searching && !visible.some((section) => section.id === "twitch") ? extensionSettings : null}
 
       <div hidden={!searching && tab !== "advanced"} className="space-y-3">
-      {showActions ? (
-        <SettingsSection
-          id="actions"
-          title={t("settingsSectionAdvancedActions")}
-          description={t("settingsSectionAdvancedActionsDescription")}
-        >
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-            {onExportSettings || onImportSettings ? (
-              importArmed ? (
-                <ActionRow
-                  title={t("settingsExportTitle")}
-                  hint={t("settingsImportConfirm")}
-                  tone="warning"
-                  error={importFailed ? t("settingsImportFailed") : undefined}
-                >
-                  <ActionButton
-                    disabled={importing}
-                    onClick={() => {
-                      setImportArmed(false);
-                      setImportFailed(false);
-                    }}
+        {showActions ? (
+          <SettingsSection
+            id="actions"
+            title={t("settingsSectionAdvancedActions")}
+            description={t("settingsSectionAdvancedActionsDescription")}
+          >
+            <div className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+              {onExportSettings || onImportSettings ? (
+                importArmed ? (
+                  <ActionRow
+                    title={t("settingsExportTitle")}
+                    hint={t("settingsImportConfirm")}
+                    tone="warning"
+                    error={importFailed ? t("settingsImportFailed") : undefined}
                   >
-                    {t("settingsImportCancel")}
-                  </ActionButton>
-                  <ActionButton primary disabled={importing} onClick={() => void confirmImport()}>
-                    {t("settingsImportConfirmButton")}
-                  </ActionButton>
-                </ActionRow>
-              ) : (
-                <ActionRow
-                  title={t("settingsExportTitle")}
-                  hint={t("settingsExportHint")}
-                  stack
-                  error={exportSettingsFailed ? t("settingsExportFailed") : undefined}
-                >
-                  {onExportSettings ? (
                     <ActionButton
-                      disabled={exportingSettings}
-                      onClick={() => void confirmExportSettings()}
+                      disabled={importing}
+                      onClick={() => {
+                        setImportArmed(false);
+                        setImportFailed(false);
+                      }}
                     >
-                      <Download size={12} />
-                      {t("settingsExportButton")}
+                      {t("settingsImportCancel")}
                     </ActionButton>
-                  ) : null}
-                  {onImportSettings ? (
-                    <ActionButton onClick={() => setImportArmed(true)}>
-                      <Upload size={12} />
-                      {t("settingsImportButton")}
+                    <ActionButton primary disabled={importing} onClick={() => void confirmImport()}>
+                      {t("settingsImportConfirmButton")}
                     </ActionButton>
-                  ) : null}
-                </ActionRow>
-              )
-            ) : null}
+                  </ActionRow>
+                ) : (
+                  <ActionRow
+                    title={t("settingsExportTitle")}
+                    hint={t("settingsExportHint")}
+                    stack
+                    error={exportSettingsFailed ? t("settingsExportFailed") : undefined}
+                  >
+                    {onExportSettings ? (
+                      <ActionButton
+                        disabled={exportingSettings}
+                        onClick={() => void confirmExportSettings()}
+                      >
+                        <Download size={12} />
+                        {t("settingsExportButton")}
+                      </ActionButton>
+                    ) : null}
+                    {onImportSettings ? (
+                      <ActionButton onClick={() => setImportArmed(true)}>
+                        <Upload size={12} />
+                        {t("settingsImportButton")}
+                      </ActionButton>
+                    ) : null}
+                  </ActionRow>
+                )
+              ) : null}
 
-            {exportCredentials ? (
-              exportArmed ? (
-                <ActionRow title={t("cliExportTitle")} hint={t("cliExportConfirm")} tone="warning">
-                  <ActionButton onClick={() => setExportArmed(false)}>
-                    {t("cliExportCancel")}
-                  </ActionButton>
-                  {/* The button stays secondary until here: the confirm step is
+              {exportCredentials ? (
+                exportArmed ? (
+                  <ActionRow
+                    title={t("cliExportTitle")}
+                    hint={t("cliExportConfirm")}
+                    tone="warning"
+                  >
+                    <ActionButton onClick={() => setExportArmed(false)}>
+                      {t("cliExportCancel")}
+                    </ActionButton>
+                    {/* The button stays secondary until here: the confirm step is
                       the one that actually writes session tokens to disk. */}
-                  <ActionButton
-                    primary
-                    onClick={() => {
-                      setExportArmed(false);
-                      void exportCredentials();
-                    }}
-                  >
-                    {t("cliExportConfirmButton")}
-                  </ActionButton>
-                </ActionRow>
-              ) : (
-                <ActionRow title={t("cliExportTitle")} hint={t("cliExportHint")}>
-                  <ActionButton onClick={() => setExportArmed(true)}>
-                    <Terminal size={12} />
-                    {t("cliExportButton")}
-                  </ActionButton>
-                </ActionRow>
-              )
-            ) : null}
+                    <ActionButton
+                      primary
+                      onClick={() => {
+                        setExportArmed(false);
+                        void exportCredentials();
+                      }}
+                    >
+                      {t("cliExportConfirmButton")}
+                    </ActionButton>
+                  </ActionRow>
+                ) : (
+                  <ActionRow title={t("cliExportTitle")} hint={t("cliExportHint")}>
+                    <ActionButton onClick={() => setExportArmed(true)}>
+                      <Terminal size={12} />
+                      {t("cliExportButton")}
+                    </ActionButton>
+                  </ActionRow>
+                )
+              ) : null}
 
-            {onReset ? (
-              resetArmed ? (
-                <ActionRow
-                  title={t("factoryResetTitle")}
-                  hint={t("factoryResetConfirm")}
-                  danger
-                  error={resetFailed ? t("factoryResetFailed") : undefined}
-                >
-                  <ActionButton
-                    disabled={resetting}
-                    onClick={() => {
-                      setResetArmed(false);
-                      setResetFailed(false);
-                    }}
-                  >
-                    {t("factoryResetCancel")}
-                  </ActionButton>
-                  <ActionButton
+              {onReset ? (
+                resetArmed ? (
+                  <ActionRow
+                    title={t("factoryResetTitle")}
+                    hint={t("factoryResetConfirm")}
                     danger
-                    primary
-                    disabled={resetting}
-                    onClick={() => void confirmReset()}
+                    error={resetFailed ? t("factoryResetFailed") : undefined}
                   >
-                    {t(
-                      resetting
-                        ? "factoryResetProgress"
-                        : resetFailed
-                          ? "factoryResetRetry"
-                          : "factoryResetConfirmButton",
-                    )}
-                  </ActionButton>
-                </ActionRow>
-              ) : (
-                <ActionRow title={t("factoryResetTitle")} hint={t("factoryResetHint")} danger>
-                  <ActionButton
-                    danger
-                    onClick={() => {
-                      setResetArmed(true);
-                      setResetFailed(false);
-                    }}
-                  >
-                    <RotateCcw size={12} />
-                    {t("factoryResetButton")}
-                  </ActionButton>
-                </ActionRow>
-              )
-            ) : null}
-          </div>
-        </SettingsSection>
-      ) : null}
+                    <ActionButton
+                      disabled={resetting}
+                      onClick={() => {
+                        setResetArmed(false);
+                        setResetFailed(false);
+                      }}
+                    >
+                      {t("factoryResetCancel")}
+                    </ActionButton>
+                    <ActionButton
+                      danger
+                      primary
+                      disabled={resetting}
+                      onClick={() => void confirmReset()}
+                    >
+                      {t(
+                        resetting
+                          ? "factoryResetProgress"
+                          : resetFailed
+                            ? "factoryResetRetry"
+                            : "factoryResetConfirmButton",
+                      )}
+                    </ActionButton>
+                  </ActionRow>
+                ) : (
+                  <ActionRow title={t("factoryResetTitle")} hint={t("factoryResetHint")} danger>
+                    <ActionButton
+                      danger
+                      onClick={() => {
+                        setResetArmed(true);
+                        setResetFailed(false);
+                      }}
+                    >
+                      <RotateCcw size={12} />
+                      {t("factoryResetButton")}
+                    </ActionButton>
+                  </ActionRow>
+                )
+              ) : null}
+            </div>
+          </SettingsSection>
+        ) : null}
 
-      {version && !searching ? <AboutSection version={version} /> : null}
+        {version && !searching ? <AboutSection version={version} /> : null}
       </div>
     </div>
   );
@@ -698,7 +706,7 @@ function SettingsTabs(props: { value: SettingsTab; onChange(tab: SettingsTab): v
   return <GlassTabs tabs={SETTINGS_TABS} label="Secciones de ajustes" {...props} />;
 }
 
-/** Pestañas de cristal morado/azul, compartidas por Ajustes y Ajustes del bot. */
+/** Pestañas compartidas por Ajustes y Ajustes del bot. */
 export function GlassTabs<T extends string>({
   tabs,
   label,
@@ -715,7 +723,7 @@ export function GlassTabs<T extends string>({
       role="tablist"
       aria-label={label}
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
-      className="sticky top-0 z-20 grid gap-1 rounded-xl border border-pink-500/15 bg-white/80 p-1 shadow-[inset_0_1px_0_rgb(255_255_255/0.6)] backdrop-blur-md dark:border-pink-400/15 dark:bg-[#1a0a14]/80 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]"
+      className="sticky top-0 z-20 grid gap-1 rounded-xl border border-zinc-200 bg-zinc-100 p-1 dark:border-white/[0.08] dark:bg-zinc-950"
     >
       {tabs.map((entry) => {
         const selected = entry.id === value;
@@ -730,7 +738,7 @@ export function GlassTabs<T extends string>({
             className={cn(
               "rounded-lg px-2 py-1.5 text-[12px] font-semibold outline-none transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-pink-400/60",
               selected
-                ? "bg-gradient-to-br from-pink-500 to-rose-600 text-white shadow-[0_4px_14px_-6px_rgb(212_19_74/0.8)]"
+                ? "bg-[var(--picked)] text-[var(--on-picked)]"
                 : "text-zinc-500 hover:bg-pink-500/10 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white",
             )}
           >
