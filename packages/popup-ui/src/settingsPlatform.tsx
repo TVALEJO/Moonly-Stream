@@ -413,9 +413,7 @@ function CategoryPickerGroup({
 }) {
   return (
     <div className="space-y-0.5 py-1 first:pt-0">
-      <div className="px-2 text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-        {label}
-      </div>
+      <div className="px-2 text-[11px] font-semibold text-zinc-400 dark:text-zinc-500">{label}</div>
       {items.map((item) => (
         <button
           key={item.id}

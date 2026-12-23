@@ -58,9 +58,16 @@ export const TOUR_STEPS: readonly TourStep[] = [
     railView: "watchlist",
   }),
   // Moonly Stream: Fortnite/NoPixel viven en Ajustes → Twitch, no en el riel.
-  step("extensions", "twitch", "settings", ['[data-tour="settings-twitch-extensions"]'], "tourExtensionsTitle", {
-    settingsFocus: "twitch",
-  }),
+  step(
+    "extensions",
+    "twitch",
+    "settings",
+    ['[data-tour="settings-twitch-extensions"]'],
+    "tourExtensionsTitle",
+    {
+      settingsFocus: "twitch",
+    },
+  ),
   step(
     "kickProgress",
     "kick",

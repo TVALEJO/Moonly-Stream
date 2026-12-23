@@ -123,11 +123,7 @@ function Totals({ summary, rewards }: { summary: FarmingSessionSummary; rewards:
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mb-1 mt-2 text-[9.5px] font-semibold uppercase tracking-wide text-zinc-400">
-      {children}
-    </p>
-  );
+  return <p className="mb-1 mt-2 text-[11px] font-semibold text-zinc-400">{children}</p>;
 }
 
 function RewardArt({ view }: { view: RewardView }) {
@@ -291,7 +287,7 @@ function StatusSection({ rows }: { rows: ActivityHistoryRecord[] }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex items-center gap-1 text-[9.5px] font-semibold uppercase tracking-wide text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
+        className="flex items-center gap-1 text-[11px] font-semibold text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
       >
         <Chevron size={11} className="rtl:-scale-x-100" aria-hidden="true" />
         {t("activitySectionStatus", String(rows.length))}
@@ -490,7 +486,7 @@ export function ActivitySessionTimeline({
     <div className="space-y-3">
       {days.map(({ day, blocks }) => (
         <section key={day} data-activity-day={day}>
-          <h3 className="mb-1 px-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+          <h3 className="mb-1 px-0.5 text-[11px] font-semibold text-zinc-400">
             {dayLabel(day, locale)}
           </h3>
           <ul className="space-y-1.5">

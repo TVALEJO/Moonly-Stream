@@ -255,6 +255,25 @@ export function WorkspaceRail({
       .filter((source) => source !== "watch_streaks")
       .map((source) => items.find((item) => item.view === WATCH_SOURCE_VIEWS[source]))
       .filter((item): item is NavItem => Boolean(item));
+  // La versión, que lleva a sus novedades si el anfitrión sabe abrirlas.
+  const versionLine = onOpenChangelog ? (
+    <button
+      type="button"
+      data-rail-link="changelog"
+      onClick={onOpenChangelog}
+      className={cn(
+        "items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-pink-400/60",
+        RAIL_FLEX[mode],
+      )}
+    >
+      <span className="font-mono">v{version}</span>
+      {t("railWhatsNew")}
+    </button>
+  ) : (
+    <div className={cn("px-2 font-mono text-[11px] text-zinc-400", RAIL_BLOCK[mode])}>
+      v{version}
+    </div>
+  );
   return (
     <RailModeContext.Provider value={mode}>
       <nav
@@ -263,11 +282,11 @@ export function WorkspaceRail({
         data-tour="rail"
         {...(sidebar ? { "data-sidebar": mode } : {})}
         className={cn(
-          "rail flex shrink-0 flex-col gap-3 px-2 text-zinc-400",
+          "flex shrink-0 flex-col text-zinc-400",
+          sidebar ? "rail gap-3 px-2" : "gap-2.5",
           sidebar && "border-e border-[var(--rail-edge)]",
-          // Moonly Stream: en el popup la barra es un panel de cristal con esquinas curvas.
-          mode === "auto"
-            && "@[560px]:w-[188px] w-[56px] rounded-[18px] border border-white/[0.08] py-3 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]",
+          // Moonly Stream: en el popup la barra es un panel con esquinas curvas.
+          mode === "auto" && "@[560px]:w-[188px] w-[56px]",
           // The sidebar's brand row is as tall as the window's header beside it.
           mode === "expanded" && "nice-scroll w-[220px] overflow-y-auto pb-3",
           mode === "collapsed" && "nice-scroll w-[60px] overflow-y-auto pb-3",
@@ -276,98 +295,114 @@ export function WorkspaceRail({
         <div
           className={cn(
             "flex items-center gap-2 px-1",
-            sidebar ? "-mx-2 h-[58px] shrink-0 border-b border-[var(--rail-edge)] px-3" : "pt-0.5",
+            // En el popup la marca va centrada y suelta sobre el fondo, como una pegatina.
+            !sidebar && "flex-col gap-1 pt-2 text-center",
+            sidebar ? "-mx-2 h-[58px] shrink-0 border-b border-[var(--rail-edge)] px-3" : "",
             mode === "collapsed" && "justify-center px-0",
           )}
         >
-          <MoonlyFarmMark size={26} className="shrink-0" />
+          <MoonlyFarmMark size={sidebar ? 26 : 52} className="shrink-0" />
           <span
             className={cn(
+              !sidebar && "mt-1 rounded-lg bg-[var(--rail-bg)] px-2.5 py-1",
               "font-display truncate text-[15px] font-bold tracking-[-0.02em] text-white",
               RAIL_INLINE[mode],
             )}
           >
             Moonly Stream
           </span>
+          {sidebar ? null : (
+            <div className="rounded-lg bg-[var(--rail-bg)] px-1 py-0.5">{versionLine}</div>
+          )}
         </div>
 
-        {sidebar ? null : (
-          <PlatformRail active={platform} presentation={presentation} onChange={onPlatformChange} />
-        )}
-
-        <NavGroup
-          // Moonly Stream: un solo grupo "Farm" con los drops y la lista de visualización.
-          title="Farm"
-          items={[
-            ...(combineDropViews ? COMBINED_DROPS_ITEMS : DROPS_ITEMS),
-            ...inWatchOrder(OTHER_ITEMS),
-          ]}
-          view={currentView}
-          platform={platform}
-          counts={counts}
-          liveView={liveView}
-          onViewChange={onViewChange}
-        />
-        <NavGroup
-          labelKey="navExtensions"
-          tourId="rail-extensions"
-          items={
-            hostCapabilities.twitchExtensions && showExtensions ? inWatchOrder(EXTENSION_ITEMS) : []
-          }
-          view={currentView}
-          platform={platform}
-          counts={counts}
-          liveView={liveView}
-          onViewChange={onViewChange}
-        />
         <div
-          aria-hidden
-          className="mx-2 h-px bg-gradient-to-r from-transparent via-pink-400/25 to-transparent"
-        />
-        <NavGroup
-          title="Chat IA"
-          items={CHAT_ITEMS}
-          view={currentView}
-          platform={platform}
-          counts={counts}
-          onViewChange={onViewChange}
+          className={
+            sidebar
+              ? "contents"
+              : "rail flex min-h-0 flex-1 flex-col gap-2.5 rounded-[16px] border border-white/[0.08] p-2"
+          }
         >
-          {onOpenJournal ? (
-            <RailLink label="Bitácora" icon={BookOpen} linkId="journal" onClick={onOpenJournal} />
-          ) : null}
-        </NavGroup>
-
-        <div className="flex-1" />
-
-        {/* Moonly Stream: inventario, actividad y ajustes en una fila de cristal. */}
-        <RailModeContext.Provider value={mode === "expanded" ? "expanded" : "collapsed"}>
-          <div
-            data-rail-footer
-            className={cn(
-              "rail-glass gap-0.5 rounded-xl p-1",
-              // En fila, cada botón ocupa una columna igual (inventario, actividad,
-              // ajustes y, si está, Multicuentas).
-              mode === "expanded"
-                ? "flex flex-col"
-                : cn(
-                    "flex flex-col @[560px]:grid",
-                    showAccounts ? "@[560px]:grid-cols-4" : "@[560px]:grid-cols-3",
-                  ),
-            )}
-          >
-            {/* The platform's own inventory page: a way out of the popup rather than
-              a destination in it, so it carries an external-link mark. */}
-            <RailLink label={t("openInventory")} icon={Package} onClick={onOpenInventory} />
-            <NavGroup
-              row={mode !== "expanded"}
-              items={showAccounts ? [...FOOTER_ITEMS, ACCOUNTS_ITEM] : FOOTER_ITEMS}
-              view={currentView}
-              platform={platform}
-              counts={counts}
-              onViewChange={onViewChange}
+          {sidebar ? null : (
+            <PlatformRail
+              active={platform}
+              presentation={presentation}
+              onChange={onPlatformChange}
             />
-          </div>
-        </RailModeContext.Provider>
+          )}
+
+          <NavGroup
+            // Moonly Stream: un solo grupo "Farm" con los drops y la lista de visualización.
+            title="Farm"
+            items={[
+              ...(combineDropViews ? COMBINED_DROPS_ITEMS : DROPS_ITEMS),
+              ...inWatchOrder(OTHER_ITEMS),
+            ]}
+            view={currentView}
+            platform={platform}
+            counts={counts}
+            liveView={liveView}
+            onViewChange={onViewChange}
+          />
+          <NavGroup
+            labelKey="navExtensions"
+            tourId="rail-extensions"
+            items={
+              hostCapabilities.twitchExtensions && showExtensions
+                ? inWatchOrder(EXTENSION_ITEMS)
+                : []
+            }
+            view={currentView}
+            platform={platform}
+            counts={counts}
+            liveView={liveView}
+            onViewChange={onViewChange}
+          />
+          <NavGroup
+            title="Chat IA"
+            items={CHAT_ITEMS}
+            view={currentView}
+            platform={platform}
+            counts={counts}
+            onViewChange={onViewChange}
+          >
+            {onOpenJournal ? (
+              <RailLink label="Bitácora" icon={BookOpen} linkId="journal" onClick={onOpenJournal} />
+            ) : null}
+          </NavGroup>
+
+          <div className="flex-1" />
+
+          {/* Moonly Stream: inventario, actividad y ajustes en una fila. */}
+          <RailModeContext.Provider value={mode === "expanded" ? "expanded" : "collapsed"}>
+            <div
+              data-rail-footer
+              className={cn(
+                "rail-well gap-0.5 rounded-xl p-1",
+                // En fila, cada botón ocupa una columna igual (inventario, actividad,
+                // ajustes y, si está, Multicuentas).
+                mode === "expanded"
+                  ? "flex flex-col"
+                  : cn(
+                      "flex flex-col @[560px]:grid",
+                      showAccounts ? "@[560px]:grid-cols-4" : "@[560px]:grid-cols-3",
+                    ),
+              )}
+            >
+              {/* The platform's own inventory page: a way out of the popup rather than
+              a destination in it, so it carries an external-link mark. */}
+              <RailLink label={t("openInventory")} icon={Package} onClick={onOpenInventory} />
+              <NavGroup
+                row={mode !== "expanded"}
+                items={showAccounts ? [...FOOTER_ITEMS, ACCOUNTS_ITEM] : FOOTER_ITEMS}
+                view={currentView}
+                platform={platform}
+                counts={counts}
+                onViewChange={onViewChange}
+              />
+            </div>
+          </RailModeContext.Provider>
+        </div>
         {hostViews.length > 0 ? (
           <div data-rail-group="host" className="flex flex-col gap-0.5">
             {hostViews.map((entry) => (
@@ -382,32 +417,7 @@ export function WorkspaceRail({
             ))}
           </div>
         ) : null}
-        {onOpenChangelog ? (
-          <button
-            type="button"
-            data-rail-link="changelog"
-            onClick={onOpenChangelog}
-            className={cn(
-              "rail-selected items-center gap-1.5 rounded-lg px-2 py-1.5 text-start text-[11px] font-semibold text-zinc-100 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-white/40",
-              RAIL_FLEX[mode],
-            )}
-          >
-            <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
-            {t("railWhatsNew")}
-            <span className="ms-auto font-mono text-[10px] font-medium text-zinc-400">
-              v{version}
-            </span>
-          </button>
-        ) : (
-          <div
-            className={cn(
-              "px-2 font-mono text-[10px] leading-tight text-zinc-500",
-              RAIL_BLOCK[mode],
-            )}
-          >
-            v{version}
-          </div>
-        )}
+        {sidebar ? versionLine : null}
         {sidebar ? <SidebarToggle sidebar={sidebar} /> : null}
       </nav>
     </RailModeContext.Provider>
@@ -457,11 +467,13 @@ function RailLink({
       data-rail-link={linkId}
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-2 rounded-xl border border-transparent px-2.5 py-[7px] text-start text-[12px] font-medium text-pink-100/55 outline-none transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] hover:bg-white/[0.06] hover:text-white focus-visible:ring-2 focus-visible:ring-pink-400/60",
+        "flex w-full items-center gap-2 rounded-xl border border-transparent px-1.5 py-1 text-start text-[12.5px] font-medium text-[#d6c8d0] outline-none transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] hover:bg-white/[0.06] hover:text-white focus-visible:ring-2 focus-visible:ring-pink-400/60",
         mode === "collapsed" && "justify-center",
       )}
     >
-      <Icon size={14} className="shrink-0" />
+      <span className="rail-tile shrink-0">
+        <Icon size={13} />
+      </span>
       <span className={cn("truncate", RAIL_INLINE[mode])}>{label}</span>
       <ArrowUpRight size={12} className={cn("ms-auto shrink-0 text-zinc-600", RAIL_BLOCK[mode])} />
     </button>
@@ -509,12 +521,7 @@ function NavGroup({
       className={cn("flex gap-0.5", row ? "@[560px]:contents flex-1 flex-col" : "flex-col")}
     >
       {labelKey || title ? (
-        <div
-          className={cn(
-            "px-2 pb-1 text-[9.5px] font-semibold tracking-[0.12em] text-pink-200/45 uppercase",
-            RAIL_BLOCK[mode],
-          )}
-        >
+        <div className={cn("px-2 pb-0.5 text-[11px] font-medium text-zinc-500", RAIL_BLOCK[mode])}>
           {title ?? t(labelKey!)}
         </div>
       ) : null}
@@ -563,22 +570,24 @@ function NavButton({
       {...attributes}
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-2 rounded-xl border px-2.5 py-[7px] text-start text-[12px] font-medium outline-none transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-pink-400/60",
+        "flex w-full items-center gap-2 rounded-[11px] border px-1.5 py-1 text-start text-[12.5px] font-medium outline-none transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-pink-400/60",
         selected
-          ? "rail-selected border-transparent text-white"
-          : "border-transparent text-pink-100/55 hover:bg-white/[0.06] hover:text-white",
+          ? "rail-selected border-transparent font-semibold"
+          : "border-transparent text-[#d6c8d0] hover:bg-white/[0.06] hover:text-white",
         collapsed && "justify-center",
       )}
     >
       <span className="relative shrink-0">
-        <Icon size={14} />
+        <span className="rail-tile">
+          <Icon size={13} />
+        </span>
         {live ? (
           <Tip label={t("navWatchingNow")}>
             <span
               data-rail-live
               role="img"
               aria-label={t("navWatchingNow")}
-              className="absolute -end-1 -top-1 h-1.5 w-1.5 rounded-full bg-white ring-2 ring-[var(--rail-bg)]"
+              className="absolute -end-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[var(--rail-bg)]"
             />
           </Tip>
         ) : null}
@@ -599,7 +608,7 @@ function NavButton({
           className={cn(
             "ms-auto font-mono text-[10.5px] tabular",
             RAIL_INLINE[mode],
-            selected ? "text-pink-100/80" : "text-pink-200/35",
+            selected ? "opacity-70" : "text-zinc-500",
           )}
         >
           {count}
@@ -634,7 +643,7 @@ function PlatformRail({
         data-tour="platform-switch"
         activateOnFocus
         aria-label={t("navPlatform")}
-        className="rail-glass @[560px]:grid-cols-2 grid grid-cols-1 gap-0.5 rounded-xl p-1"
+        className="rail-well @[560px]:grid-cols-2 grid grid-cols-1 gap-0.5 rounded-xl p-1"
       >
         {platformIds.map((id) => {
           const details = PLATFORMS[id];
@@ -647,7 +656,7 @@ function PlatformRail({
               aria-label={details.label}
               data-platform-status={id}
               data-state={status.state}
-              className="flex min-w-0 items-center justify-center gap-1.5 rounded-[9px] border border-transparent px-1.5 py-1 text-[12px] font-semibold text-pink-100/50 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-pink-400/60 data-[active]:rail-selected data-[active]:text-white"
+              className="flex min-w-0 items-center justify-center gap-1.5 rounded-[9px] border border-transparent px-1.5 py-1 text-[12px] font-semibold text-zinc-400 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-pink-400/60 data-[active]:rail-selected"
             >
               <span
                 aria-hidden
