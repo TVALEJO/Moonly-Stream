@@ -24,7 +24,8 @@ export const FIREFOX_ADD_ONS_REVIEW_URL = "https://github.com/TVALEJO/Moonly-Str
 // Canonical marketing/landing site for the extension.
 export const SITE_URL = "https://github.com/TVALEJO/Moonly-Stream";
 export const GITHUB_REPO_URL = "https://github.com/TVALEJO/Moonly-Stream";
-export const CLI_DOCS_URL = "https://github.com/TVALEJO/Moonly-Stream/tree/main/packages/cli#readme";
+export const CLI_DOCS_URL =
+  "https://github.com/TVALEJO/Moonly-Stream/tree/main/packages/cli#readme";
 export const GITHUB_NEW_ISSUE_URL = "https://github.com/TVALEJO/Moonly-Stream/issues/new";
 export const GITHUB_TRANSLATION_GUIDE_URL =
   "https://github.com/TVALEJO/Moonly-Stream/tree/main/packages/locales";

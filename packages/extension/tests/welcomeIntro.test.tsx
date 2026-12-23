@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LOGO_PINK, WelcomeIntro } from "../../popup-ui/src/welcomeIntro";
+import { LOGO_RING, WelcomeIntro } from "../../popup-ui/src/welcomeIntro";
 
 let root: Root | undefined;
 afterEach(() => {
@@ -31,7 +31,7 @@ describe("WelcomeIntro", () => {
         />,
       );
     });
-    expect(LOGO_PINK).toBe("#E51F4F");
+    expect(LOGO_RING).toBe("#8646EC");
     const intro = document.querySelector("[data-welcome-intro]")!;
     expect(intro.textContent).toContain("Moonly");
     expect(intro.textContent).toContain("Empezar");

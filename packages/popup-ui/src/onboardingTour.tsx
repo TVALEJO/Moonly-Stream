@@ -388,7 +388,7 @@ export function OnboardingOverlay({
           <p
             data-tour-progress
             aria-live="polite"
-            className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-zinc-500 tabular-nums dark:text-zinc-400"
+            className="mb-1 text-[11px] font-semibold text-zinc-500 tabular-nums dark:text-zinc-400"
           >
             {t("tourProgress", [String(index + 1), String(TOUR_STEPS.length)])}
           </p>

@@ -74,8 +74,7 @@ const UNLINKED_MODE_HINT_KEYS: Record<UnlinkedCampaignMode, string> = {
   last: "unlinkedModeLastHint",
 };
 
-const SECTION_TITLE_CLASS =
-  "text-[10px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400";
+const SECTION_TITLE_CLASS = "text-[11px] font-semibold text-zinc-500 dark:text-zinc-400";
 const HINT_CLASS = "text-[10.5px] leading-snug text-zinc-500 dark:text-zinc-400";
 const BOX_CLASS =
   "grid h-4 w-4 shrink-0 place-items-center rounded-[5px] border border-zinc-300 group-data-[checked]:border-[var(--ink)] group-data-[checked]:bg-[var(--ink)] group-data-[checked]:text-[var(--ink-contrast)] group-data-[disabled]:opacity-60 dark:border-zinc-600";

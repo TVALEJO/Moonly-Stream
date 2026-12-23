@@ -120,7 +120,7 @@
     "message": "Juegos"
   },
   "navWatchlist": {
-    "message": "Lista de visualización"
+    "message": "Canales"
   },
   "navActivity": {
     "message": "Actividad"
@@ -261,7 +261,7 @@
     "message": "Drops"
   },
   "watchlistTab": {
-    "message": "Lista de visualización"
+    "message": "Canales"
   },
   "automationTitle": {
     "message": "Automatización de $1"
@@ -405,7 +405,7 @@
     "message": "Elige Todas las categorías para farmear todos los juegos excepto los que bloqueas, o Solo las seleccionadas para farmear solo los juegos que marques. Marca un juego con la estrella para poner sus campañas primero, o bloquéalo para que nunca se farmee."
   },
   "tourWatchlistTitle": {
-    "message": "Lista de visualización"
+    "message": "Canales"
   },
   "tourWatchlistBody": {
     "message": "Cuando no hay drops que farmear, Moonly Stream mira estos canales para que sigas ganando puntos de canal en Twitch y tus recompensas diarias y racha de visualización en Kick. La prioridad de fuentes en Ajustes decide cuándo se miran."
@@ -726,7 +726,7 @@
     "message": "Baja disponibilidad primero"
   },
   "watchlistSettingsTitle": {
-    "message": "Lista de visualización"
+    "message": "Canales"
   },
   "watchlistSettingsDescription": {
     "message": "Comportamiento compartido de la lista alternativa."
@@ -969,7 +969,7 @@
     "message": "Habilitado"
   },
   "watchlistEditHint": {
-    "message": "Edítala desde la pestaña Lista de visualización después de seleccionar $1."
+    "message": "Edítala desde la pestaña Canales después de seleccionar $1."
   },
   "autoClaimChannelPointsTitle": {
     "message": "Auto-reclamar puntos de canal"
@@ -1275,7 +1275,7 @@
     "message": "Kick · también reclamados por ti"
   },
   "screenshotExtrasWatchlistName": {
-    "message": "Lista de visualización"
+    "message": "Canales"
   },
   "screenshotExtrasWatchlistMeta": {
     "message": "Ve a tus streamers entre campañas"
@@ -2076,7 +2076,7 @@
     "message": "Drops"
   },
   "watchSourceWatchlist": {
-    "message": "Lista de visualización"
+    "message": "Canales"
   },
   "watchSourceNoPixel": {
     "message": "NoPixelV"

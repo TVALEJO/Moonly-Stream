@@ -72,9 +72,7 @@ export function PointsStatsCard({
       <div className="flex items-center gap-2">
         <TrendingUp size={14} className="shrink-0 text-[var(--accent-text)]" aria-hidden />
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
-            Media diaria
-          </div>
+          <div className="text-[11px] font-semibold text-zinc-400">Media diaria</div>
           <div
             data-points-average
             className="text-[14px] font-bold tabular-nums text-zinc-900 dark:text-zinc-50"
