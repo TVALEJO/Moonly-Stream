@@ -1,6 +1,6 @@
 # Política de privacidad de Moonly Stream
 
-Última actualización: 2 de diciembre de 2026
+Última actualización: 30 de diciembre de 2026
 
 Moonly Stream no tiene servidores propios, no envía tus datos al desarrollador ni a servicios de analítica, y no vende datos.
 
@@ -30,9 +30,9 @@ Si añades cuentas extra, la extensión guarda su acceso (el token que te da Twi
 
 Si configuras un proxy, el usuario y la contraseña se guardan cifrados igual que los tokens de las cuentas extra y solo se envían a ese proxy cuando lo pide. Solo el tráfico de Twitch y Kick pasa por él; tu proveedor de proxy ve a qué dominios de esas plataformas te conectas. La prueba de conexión pide `kick.com/cdn-cgi/trace` para leer la IP de salida.
 
-## Chat IA (Groq)
+## Chat IA
 
-Si activas el Chat IA, la extensión envía a Groq fragmentos de audio del live, el texto del chat reciente y el contexto necesario para escribir un comentario. Usa tus propias keys de Groq, y Groq trata esos datos según su propia política de privacidad.
+Si activas el Chat IA, la extensión envía a la IA de tu propia API key (Groq, OpenAI, Google, Anthropic, OpenRouter, Cerebras, xAI o DeepSeek) fragmentos de audio del live o su transcripción, el texto del chat reciente y el contexto necesario para escribir un comentario. Ese proveedor trata los datos según su propia política de privacidad. En Firefox, no se envía nada hasta que das permiso desde la extensión.
 
 ## Código remoto
 

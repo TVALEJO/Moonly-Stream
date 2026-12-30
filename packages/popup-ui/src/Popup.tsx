@@ -126,7 +126,7 @@ import { ChannelPointsBadge } from "./channelPointsBalance";
 import { PointsStatsCard } from "./pointsStatsCard";
 import { ActivityAccountFilter } from "./accounts";
 import { StatusStrip } from "./statusStrip";
-import { ChatHomeView, ChatMessagesView, ChatSettingsView, isFirefox, openJournal } from "./chat";
+import { ChatHomeView, ChatMessagesView, ChatSettingsView, openJournal } from "./chat";
 import { AccountScopeBanner, AccountsView } from "./accounts";
 const GAMES_SHARED_KEY = "moonly.gamesShared";
 // Vistas sin la franja de estado del farmeo (Chat IA y Multicuentas).
@@ -1886,7 +1886,7 @@ export function PopupFrame({
                         onOpenInventory={() =>
                           openHttpsLink(PLATFORM_INVENTORY_URLS[platform], adapter.openLink)
                         }
-                        onOpenJournal={preview || isFirefox() ? undefined : openJournal}
+                        onOpenJournal={preview ? undefined : openJournal}
                         onOpenChangelog={
                           adapter.changelogUrl
                             ? () =>

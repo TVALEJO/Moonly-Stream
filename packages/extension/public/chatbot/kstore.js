@@ -1,6 +1,8 @@
 // Moonly Stream · Chat IA: espacio propio de datos y mensajes, separado de los de Moonly Stream.
 (() => {
   const P = 'kac.';
+  // En Firefox, chrome.* no devuelve promesas; browser.* sí.
+  const api = self.kapi = typeof browser !== 'undefined' && browser.runtime?.id ? browser : chrome;
   const wrap = (area) => ({
     async get(k) {
       if (k == null) {
@@ -23,6 +25,6 @@
       }
     }
   });
-  if (chrome.storage) { self.kstore = wrap(chrome.storage.local); self.ksession = wrap(chrome.storage.session); }
-  self.kmsg = (m) => chrome.runtime.sendMessage({ ...m, ns: 'kac' });
+  if (api.storage) { self.kstore = wrap(api.storage.local); self.ksession = wrap(api.storage.session); }
+  self.kmsg = (m) => api.runtime.sendMessage({ ...m, ns: 'kac' });
 })();
