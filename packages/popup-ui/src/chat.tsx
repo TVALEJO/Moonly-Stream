@@ -34,13 +34,22 @@ type ChromeArea = {
     removeListener(fn: unknown): void;
   };
 };
-// Firefox no tiene documentos offscreen, que el bot usa para escuchar el directo
-// en segundo plano: ahí el bot no corre y sus pantallas no deben intentar usarlo.
-export const isFirefox = (): boolean =>
-  typeof (globalThis as { browser?: { runtime?: { getBrowserInfo?: unknown } } }).browser?.runtime
-    ?.getBrowserInfo === "function";
+// Firefox: `chrome.*` no devuelve promesas y `browser.*` sí. También pide un permiso
+// aparte para mandar lo que se oye en el directo a la IA que elige el usuario.
+type Firefox = Chrome & {
+  runtime: { getBrowserInfo?: unknown };
+  permissions: {
+    contains(p: { data_collection: string[] }): Promise<boolean>;
+    request(p: { data_collection: string[] }): Promise<boolean>;
+  };
+};
+const firefoxApi = (): Firefox | undefined => {
+  const api = (globalThis as { browser?: Firefox }).browser;
+  return typeof api?.runtime?.getBrowserInfo === "function" ? api : undefined;
+};
 const chromeApi = (): Chrome | undefined =>
-  isFirefox() ? undefined : (globalThis as { chrome?: Chrome }).chrome;
+  firefoxApi() ?? (globalThis as { chrome?: Chrome }).chrome;
+const AI_CONSENT = { data_collection: ["websiteContent"] };
 
 const P = "kac.";
 const MIN_GAP_S = 180;
@@ -288,11 +297,36 @@ function Button({
 }
 
 function Unavailable() {
+  return <EmptyPanel>El Chat IA solo funciona dentro de la extensión del navegador.</EmptyPanel>;
+}
+
+// ---------- Firefox: permiso para usar la IA ----------
+function AiConsent({ bot }: { bot: ChatBot }) {
+  const [granted, setGranted] = useState(true);
+  useEffect(() => {
+    void firefoxApi()
+      ?.permissions.contains(AI_CONSENT)
+      .then(setGranted, () => setGranted(false));
+  }, []);
+  if (granted) return null;
+  // Firefox exige que la petición salga directamente del clic.
+  const ask = () =>
+    void firefoxApi()
+      ?.permissions.request(AI_CONSENT)
+      .then((ok) => {
+        setGranted(ok);
+        if (ok) void bot.send({ type: "checkNow" });
+      });
   return (
-    <EmptyPanel>
-      El Chat IA solo funciona en Chrome por ahora: Firefox no tiene la función que usa para
-      escuchar el directo en segundo plano. El farmeo de Twitch y Kick sí funciona aquí.
-    </EmptyPanel>
+    <div className={cn(card, "space-y-2.5 p-3")}>
+      <p className="text-[12px] text-zinc-600 dark:text-zinc-300">
+        Para comentar, el Chat IA manda el audio y el chat del directo a la IA de tu API key.
+        Firefox necesita que lo permitas una vez.
+      </p>
+      <Button primary onClick={ask}>
+        Permitir
+      </Button>
+    </div>
   );
 }
 
@@ -470,6 +504,7 @@ export function ChatHomeView({ onOpenSettings }: { onOpenSettings(): void }) {
 
   return (
     <div className="space-y-2.5">
+      <AiConsent bot={bot} />
       {!cfg.groqKey ? <KeyOnboarding bot={bot} /> : null}
 
       {/* Canal en visualización y estado */}

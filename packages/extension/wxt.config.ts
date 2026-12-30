@@ -143,6 +143,9 @@ export default defineConfig({
         strict_min_version: "142.0",
         data_collection_permissions: {
           required: ["none"],
+          // Chat IA: manda lo que se oye y el chat del directo a la IA que elige
+          // el usuario. Se pide desde el popup, solo si lo usa.
+          optional: ["websiteContent"],
         },
       },
     },

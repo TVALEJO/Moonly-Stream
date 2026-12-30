@@ -1,9 +1,12 @@
 // @ts-nocheck
+import { browser } from "wxt/browser";
 import { DEFAULT_MIN_VIEWERS, INITIAL_VIEWER_GATE, nextViewerGate } from "./viewerGate";
 import { kickSlugVariants } from "./kickSlug";
 // Moonly Stream · Chat IA — bot que escucha el live de Kick y comenta con contexto (Groq).
 // Portado de Kick AI Chat. Usa su propio espacio de datos (prefijo "kac.") y de mensajes (ns: "kac").
 const P = "kac.";
+// En Firefox, `chrome.*` no devuelve promesas; `browser` sí, en los dos navegadores.
+const chrome = browser;
 const wrapArea = (area) => ({
   async get(k) {
     if (k == null) {
@@ -26,6 +29,8 @@ const kfetch = (u, o = {}) => fetch(u, { signal: AbortSignal.timeout(45000), ...
 
 export interface ChatBotHost {
   ensureDocument(): Promise<void>;
+  /** Firefox: permiso para mandar lo que se oye a la IA. Sin definir = permitido. */
+  canUseAi?(): Promise<boolean>;
 }
 
 export function installChatBot(host: ChatBotHost): void {
@@ -650,6 +655,11 @@ Fecha — una línea con lo más importante de cada stream.`;
       }
       if (!cfg.groqKey) {
         await status("Falta una API key (la de Groq es gratis)");
+        return;
+      }
+      if (host.canUseAi && !(await host.canUseAi())) {
+        if (st.live) await stop("Falta tu permiso para usar la IA");
+        else await status("Falta tu permiso para usar la IA");
         return;
       }
       if (!cfg.channels.length) {
