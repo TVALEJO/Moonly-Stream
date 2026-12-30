@@ -14,10 +14,13 @@ PERMISSIONS
 - alarms, storage, notifications: the scheduler tick, local settings and logs, and optional "reward earned" notifications.
 - Host permissions: Twitch and Kick, their CDNs (ttvnw.net video, jtvnw.net images, twitchcdn.net, live-video.net) and ext-twitch.tv. Two Twitch Extension reward providers are optional permissions, requested only when the user turns them on.
 
+CHAT AI (OPTIONAL)
+Off until the user adds their own AI API key and a Kick channel, and grants the optional "websiteContent" data collection permission from the popup. It plays the channel's public HLS stream silently in a frame of the background page (chatbot/audio.html), sends short audio clips or their transcript and recent public chat messages to the AI provider the key belongs to (Groq, OpenAI, Google, Anthropic, OpenRouter, Cerebras, xAI or DeepSeek), and posts the reply in that channel's chat from the user's own Kick tab. The key is stored locally and sent only to its provider.
+
 CREDENTIAL EXPORT
 Settings > Export credentials, after a confirmation, downloads a local JSON file holding the Twitch and Kick session cookies and Twitch's Kasada session cookie (KP_UIDz-ssn, read from k.twitchcdn.net), for the user's own Moonly Stream command-line runtime. It is never sent anywhere and the extension itself never uses the Kasada cookie.
 
 REMOTE CODE AND DATA
-No remote code, no analytics, no Moonly Stream server. Settings and logs stay on the device.
+No remote code, no analytics, no Moonly Stream server. Settings and logs stay on the device; only the optional Chat AI above sends data out, to the provider the user chose.
 
 The bundled innerHTML warnings come from React DOM.

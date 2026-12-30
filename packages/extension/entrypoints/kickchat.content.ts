@@ -12,13 +12,16 @@ export default defineContentScript({
     };
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+    // En Firefox el fetch de un content script no sale como la página: content.fetch sí.
+    const pageFetch = (url, init) => (typeof content !== 'undefined' && content?.fetch ? content.fetch(url, init) : fetch(url, init));
+
     async function sendViaApi(text, chatroomId) {
       const token = cookie('session_token');
       if (!token || !chatroomId) return false;
       const headers = { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` };
       const xsrf = cookie('XSRF-TOKEN');
       if (xsrf) headers['X-XSRF-TOKEN'] = xsrf;
-      const r = await fetch(`https://kick.com/api/v2/messages/send/${chatroomId}`, {
+      const r = await pageFetch(`https://kick.com/api/v2/messages/send/${chatroomId}`, {
         method: 'POST', credentials: 'include', headers, body: JSON.stringify({ content: text, type: 'message' })
       });
       return r.ok;
@@ -47,6 +50,7 @@ export default defineContentScript({
     }
 
     async function sendViaDom(text) {
+      if (!cookie('session_token')) throw new Error('Inicia sesión en kick.com en este navegador');
       const input = findInput();
       if (!input) throw new Error('No encontré la caja del chat (¿sesión iniciada?)');
       input.focus();
@@ -66,6 +70,10 @@ export default defineContentScript({
         input.dispatchEvent(new KeyboardEvent('keydown', opts));
         input.dispatchEvent(new KeyboardEvent('keyup', opts));
       }
+      // Kick vacía la caja al enviar: si el texto sigue ahí (o la caja ya no está), no se envió.
+      await sleep(700);
+      const left = input.isContentEditable ? input.textContent : input.value;
+      if (!input.isConnected || (left || '').includes(text)) throw new Error('Kick no aceptó el mensaje (¿sesión iniciada?)');
       return true;
     }
 
@@ -79,8 +87,8 @@ export default defineContentScript({
           } catch (e) { reply({ ok: false, error: e.message }); }
         } else if (msg.type === 'fetchJson') {
           try {
-            const r = await fetch(msg.url, { headers: { Accept: 'application/json' }, credentials: 'include' });
-            reply({ data: await r.json() });
+            const r = await pageFetch(msg.url, { headers: { Accept: 'application/json' }, credentials: 'include' });
+            reply({ data: JSON.parse(await r.text()) });
           } catch (e) { reply({ error: e.message }); }
         }
       })();
