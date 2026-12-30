@@ -22,7 +22,7 @@ const bg = (msg) => kmsg(msg).catch(() => {});
 const setStatus = (text) => bg({ type: 'status', text });
 const log = (text) => bg({ type: 'log', text });
 
-chrome.runtime.onMessage.addListener((msg, _s, reply) => {
+kapi.runtime.onMessage.addListener((msg, _s, reply) => {
   if (msg.target !== 'kac-offscreen') return;
   if (msg.type === 'ping') { reply({ running: !!live }); return; }
   if (msg.type === 'start') { lastSentAt = msg.lastSentAt || 0; restorePool(msg.keyPool); start(msg.cfg, msg.live); }
@@ -102,7 +102,7 @@ function keepAlive(on) {
   if (!on) return;
   const connect = () => {
     try {
-      kaPort = chrome.runtime.connect({ name: 'kac-keepalive' });
+      kaPort = kapi.runtime.connect({ name: 'kac-keepalive' });
       kaPort.onDisconnect.addListener(() => { kaPort = null; });
     } catch (_) { kaPort = null; }
   };
@@ -150,14 +150,17 @@ async function startAudio(url) {
   video.addEventListener('pause', () => { if (hls) video.play().catch(() => {}); });
   await video.play();
 
-  audioCtx = new AudioContext({ sampleRate: SR });
-  await audioCtx.audioWorklet.addModule(chrome.runtime.getURL('chatbot/pcm-worklet.js'));
-  const stream = video.captureStream();
+  // Chrome remuestrea solo; Firefox no deja unir un directo a un AudioContext con otra frecuencia,
+  // así que ahí se usa la del sistema y lo remuestrea el worklet.
+  const moz = !video.captureStream && !!video.mozCaptureStream;
+  audioCtx = moz ? new AudioContext() : new AudioContext({ sampleRate: SR });
+  await audioCtx.audioWorklet.addModule(kapi.runtime.getURL('chatbot/pcm-worklet.js'));
+  const stream = moz ? video.mozCaptureStream() : video.captureStream();
   if (!stream.getAudioTracks().length) {
     await withTimeout(new Promise((r) => stream.addEventListener('addtrack', r, { once: true })), 10000, 'sin pista de audio');
   }
   const src = audioCtx.createMediaStreamSource(stream);
-  const node = new AudioWorkletNode(audioCtx, 'pcm-collector', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+  const node = new AudioWorkletNode(audioCtx, 'pcm-collector', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], processorOptions: { rate: SR } });
   node.port.onmessage = (e) => pushRing(e.data);
   // salida casi inaudible: mantiene vivo el documento offscreen
   const g = audioCtx.createGain();
