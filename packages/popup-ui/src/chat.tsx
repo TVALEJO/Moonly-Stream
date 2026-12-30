@@ -36,7 +36,7 @@ type ChromeArea = {
 };
 // Firefox no tiene documentos offscreen, que el bot usa para escuchar el directo
 // en segundo plano: ahí el bot no corre y sus pantallas no deben intentar usarlo.
-const isFirefox = (): boolean =>
+export const isFirefox = (): boolean =>
   typeof (globalThis as { browser?: { runtime?: { getBrowserInfo?: unknown } } }).browser?.runtime
     ?.getBrowserInfo === "function";
 const chromeApi = (): Chrome | undefined =>
