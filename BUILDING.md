@@ -36,4 +36,4 @@ pnpm install --frozen-lockfile
 pnpm build:firefox
 ```
 
-The add-on is built to `packages/extension/.output/firefox-mv2/`; it matches the uploaded package. `pnpm zip:firefox` produces the same zip. The code is bundled by WXT (Vite); no remote code is loaded. The AI chat bot (Chat IA) and the self-updater are Chrome-only and do not run in Firefox.
+The add-on is built to `packages/extension/.output/firefox-mv2/`; it matches the uploaded package. `pnpm zip:firefox` produces the same zip. The code is bundled by WXT (Vite); no remote code is loaded. The AI chat bot (Chat IA) also runs in Firefox since 2.7.0: it is optional, needs the user's own AI provider API key, and sends nothing until the user grants the optional `websiteContent` data collection permission. The self-updater is Chrome-only and does not run in Firefox.
